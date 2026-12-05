@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+- Sort buttons can be moved, hidden or reset with LeivurUI 0.2.0 (needs LeivurUI >= 0.2.0 on the client)
+- Hotbar is skipped by default; "Include hotbar" turns it on
+- Mod icon and contact data in fabric.mod.json
+
 ## 0.1.0
 - First version: server-side sort, fill stacks, restock and transfer with rollback, client click fallback
 - Item locks (per world/server) with bypass key, enforced at the lowest click level
