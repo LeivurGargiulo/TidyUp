@@ -18,6 +18,11 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 ## Features
 - **Sort** with the same orders as ClientSort: creative inventory order, quantity, A-Z, item id, plus **custom rules** (`item:`, `tag:`, `mod:`, first match wins) and "always first / always last" item lists
 - **Fill stacks** (top up partial stacks), **Restock** (item types the container already has), **Transfer** (everything)
+- **Items inside shulker boxes** (option *Use items inside shulkers*, off by default; works with Easy Shulker Boxes because it reads the vanilla container component; needs TidyUp on the server):
+  - **Sort**: before sorting, what a shulker holds comes out when the same item is loose among the slots being sorted. Items that do not fit stay in the shulker.
+  - **Fill stacks / Restock / Transfer into a container**: your shulkers empty into the container when it already has that item loose, and your loose items go into a container shulker that already holds them (after topping up the container's own loose stacks). Shulkers already inside the container are not emptied by these moves, only by Sort.
+  - *Skip full single-item shulkers* (on by default) leaves shulkers completely filled with one item alone. Stacked shulkers (more than one in a slot) are ignored. The click-packet fallback ignores these options.
+  - Item totals are checked including the contents of every shulker, so the all-or-nothing rollback also protects what is inside them.
 - **Hotbar is skipped by default** (never sorted, filled or used as a destination); the *Include hotbar* option turns it on
 - Middle-click on a slot sorts that side; Shift / Ctrl / Alt pick the alternative sort orders
 - Buttons next to the window, a key for every operation, per-menu **policies**: which operations show a button, work with keys only, or are off; slots to ignore; sort on open
@@ -36,12 +41,12 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 | unbound | Sort, Fill stacks, Restock, Transfer (rebindable) |
 
 ## Config
-- Client: `config/tidyup-client.json` (also the options screen: key `N` or Mod Menu)
+- Client: `config/tidyup-client.json` (also the options screen: key `N` or Mod Menu). New in 0.1.4: `extractFromShulkers`, `shulkerExcludeUniform`. The request packet changed in 0.1.4, so client and server must both be 0.1.4.
 - Server: `config/tidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten.
 - Locks: `config/tidyup-locks.json`
 
 ## Building
-`./gradlew build`; headless server test: `./gradlew runServerTest`.
+`./gradlew build`; headless server test: `./gradlew runServerTest` (item conservation, locks, ordering, and a 400-run fuzz with shulkers that checks every total including shulker contents).
 
 Not combined with ItemLocks: both use `C` and `B` by default, so remove ItemLocks.
 

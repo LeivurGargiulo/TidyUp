@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+- New option "Use items inside shulkers": stack fill, restock and transfer into a container also empty your shulkers (and the container's) into it when it already holds that item loose, and put your loose items into a container shulker that already holds them. Works with EasyShulkerBoxes (vanilla container component)
+- New option to leave shulkers completely filled with one item alone
+- Needs TidyUp 0.1.4 on both client and server (the request packet gained two flags); the client click fallback ignores these options
+
 ## 0.1.3
 - Buttons now sit at the bottom-right of the window by default (inventory, chests, backpack)
 - New options: button corner (4 choices) and X/Y offset, next to the existing horizontal toggle

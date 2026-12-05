@@ -26,6 +26,10 @@ public final class ClientConfig {
     /** Include the hotbar when sorting/moving the player's inventory. */
     public boolean includeHotbar = false;
     public boolean middleClickSort = true;
+    /** Stack fill / restock / transfer into a container also empty shulkers and fill container shulkers (server fast path only). */
+    public boolean extractFromShulkers = false;
+    /** ...but leave shulkers completely filled with one single item alone. */
+    public boolean shulkerExcludeUniform = true;
     public boolean showButtons = true;
     public boolean buttonsHorizontal = false;
     /** Which corner of the window the button strip hugs (outside the window edge). */

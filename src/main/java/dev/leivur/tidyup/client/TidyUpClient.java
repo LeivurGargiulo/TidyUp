@@ -190,7 +190,8 @@ public class TidyUpClient implements ClientModInitializer {
         List<Integer> ignored = new ArrayList<>(pol.ignoredSlots);
         if (ClientState.fastPath()) {
             ClientPlayNetworking.send(new OpRequest(menu.containerId, op.id, scope, order.id, LockStore.mask(),
-                    ignored, cfg.startOverrideItems, cfg.endOverrideItems, cfg.customRules));
+                    ignored, cfg.startOverrideItems, cfg.endOverrideItems, cfg.customRules,
+                    cfg.extractFromShulkers, cfg.shulkerExcludeUniform));
             return;
         }
         if (!cfg.useClientFallback) {

@@ -1,6 +1,7 @@
 package dev.leivur.tidyup.server;
 
 import dev.leivur.tidyup.logic.Op;
+import dev.leivur.tidyup.logic.ShulkerContents;
 import dev.leivur.tidyup.logic.SlotScope;
 import dev.leivur.tidyup.logic.SortOrder;
 import dev.leivur.tidyup.logic.StackOrder;
@@ -48,7 +49,13 @@ public final class SortService {
 
         int moved;
         try {
-            moved = switch (op) {
+            // shulker-aware pre-step: sort pulls loose-matching items out of the sorted shulkers; moves (player -> container) too
+            int extracted = 0;
+            if (req.extractShulkers()) {
+                if (op == Op.SORT) extracted = ShulkerPass.sortExtract(player, src, req.shulkerExcludeUniform());
+                else if (!SlotScope.containerSide(req.scope())) extracted = ShulkerPass.apply(player, src, dst, req.shulkerExcludeUniform(), op == Op.STACK_FILL);
+            }
+            moved = extracted + switch (op) {
                 case SORT -> sort(player, src, req);
                 case STACK_FILL -> move(player, src, dst, true, false);
                 case RESTOCK -> move(player, src, dst, false, true);
@@ -78,7 +85,17 @@ public final class SortService {
         Map<String, Long> m = new HashMap<>();
         for (Slot s : slots) {
             ItemStack st = s.getItem();
-            if (!st.isEmpty()) m.merge(st.getItem() + "#" + st.getComponentsPatch().hashCode(), (long) st.getCount(), Long::sum);
+            if (st.isEmpty()) continue;
+            if (ShulkerContents.isShulker(st)) {
+                // the box itself, without its contents (those change legitimately); contents are counted below
+                ItemStack bare = st.copy();
+                bare.remove(net.minecraft.core.component.DataComponents.CONTAINER);
+                m.merge(st.getItem() + "#box#" + bare.getComponentsPatch().hashCode(), 1L, Long::sum);
+                for (ItemStack in : ShulkerContents.read(st))
+                    if (!in.isEmpty()) m.merge(in.getItem() + "#" + in.getComponentsPatch().hashCode(), (long) in.getCount(), Long::sum);
+            } else {
+                m.merge(st.getItem() + "#" + st.getComponentsPatch().hashCode(), (long) st.getCount(), Long::sum);
+            }
         }
         return m;
     }
@@ -127,27 +144,8 @@ public final class SortService {
             if (matchOnly && !containsType(dst, st)) continue;
             int before = st.getCount();
             ItemStack rest = st.copy();
-            // 1) top up partial stacks
-            for (Slot to : dst) {
-                if (rest.isEmpty()) break;
-                ItemStack t = to.getItem();
-                if (t.isEmpty() || !ItemStack.isSameItemSameComponents(t, rest)) continue;
-                int room = Math.min(to.getMaxStackSize(t), t.getMaxStackSize()) - t.getCount();
-                if (room <= 0 || !to.mayPlace(rest)) continue;
-                int n = Math.min(room, rest.getCount());
-                t.grow(n);
-                rest.shrink(n);
-            }
-            // 2) empty slots (not for fill)
-            if (!fillOnly) {
-                for (Slot to : dst) {
-                    if (rest.isEmpty()) break;
-                    if (!to.getItem().isEmpty() || !to.mayPlace(rest)) continue;
-                    int n = Math.min(rest.getCount(), to.getMaxStackSize(rest));
-                    to.set(rest.copyWithCount(n));
-                    rest.shrink(n);
-                }
-            }
+            topUp(rest, dst);
+            if (!fillOnly) fillEmpty(rest, dst); // empty slots (not for fill)
             int delta = before - rest.getCount();
             if (delta > 0) {
                 from.set(rest.isEmpty() ? ItemStack.EMPTY : rest);
@@ -155,6 +153,31 @@ public final class SortService {
             }
         }
         return moved;
+    }
+
+    /** Tops up partial stacks of the same item in {@code dst} with {@code rest}. */
+    static void topUp(ItemStack rest, List<Slot> dst) {
+        for (Slot to : dst) {
+            if (rest.isEmpty()) break;
+            ItemStack t = to.getItem();
+            if (t.isEmpty() || !ItemStack.isSameItemSameComponents(t, rest)) continue;
+            int room = Math.min(to.getMaxStackSize(t), t.getMaxStackSize()) - t.getCount();
+            if (room <= 0 || !to.mayPlace(rest)) continue;
+            int n = Math.min(room, rest.getCount());
+            t.grow(n);
+            rest.shrink(n);
+        }
+    }
+
+    /** Puts {@code rest} into empty slots of {@code dst}. */
+    static void fillEmpty(ItemStack rest, List<Slot> dst) {
+        for (Slot to : dst) {
+            if (rest.isEmpty()) break;
+            if (!to.getItem().isEmpty() || !to.mayPlace(rest)) continue;
+            int n = Math.min(rest.getCount(), to.getMaxStackSize(rest));
+            to.set(rest.copyWithCount(n));
+            rest.shrink(n);
+        }
     }
 
     private static boolean containsType(List<Slot> slots, ItemStack st) {

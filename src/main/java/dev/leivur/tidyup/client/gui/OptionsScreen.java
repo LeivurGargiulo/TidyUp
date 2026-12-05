@@ -28,6 +28,10 @@ public final class OptionsScreen {
                 .choice(I18n.get("tidyup.ui.alt_sort_order"), orders, () -> c.altSortOrder, v -> c.altSortOrder = v, SortOrder.RAW_ID, OptionsScreen::name)
                 .toggle(I18n.get("tidyup.ui.include_hotbar"), () -> c.includeHotbar, v -> c.includeHotbar = v, false)
                 .tooltip(I18n.get("tidyup.ui.off_default_the_hotbar_is_never_sorted_f"))
+                .toggle(I18n.get("tidyup.ui.shulker_extract"), () -> c.extractFromShulkers, v -> c.extractFromShulkers = v, false)
+                .tooltip(I18n.get("tidyup.ui.shulker_extract_tip"))
+                .toggle(I18n.get("tidyup.ui.shulker_exclude_uniform"), () -> c.shulkerExcludeUniform, v -> c.shulkerExcludeUniform = v, true)
+                .tooltip(I18n.get("tidyup.ui.shulker_exclude_uniform_tip"))
                 .toggle(I18n.get("tidyup.ui.middle_click_sorts"), () -> c.middleClickSort, v -> c.middleClickSort = v, true)
                 .action(I18n.get("tidyup.ui.edit_custom_sort_rules"), () -> mc.setScreenAndShow(
                         StringListScreen.create(self[0], Component.translatable("tidyup.rules.title"), c.customRules, ClientConfig::save, true)))

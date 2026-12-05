@@ -51,6 +51,8 @@ public class ServerStressTest implements ModInitializer {
             ServerConfig.get().cooldownTicks = 0;
             sortChest();
             customRules();
+            shulkerPass();
+            shulkerFuzz();
             backpack();
             hotbarSkipped();
             sortPlayerWithLocks();
@@ -121,6 +123,192 @@ public class ServerStressTest implements ModInitializer {
             check(!(log && seenNonLog), "log after non-log at " + i);
         }
         log("custom rules ok");
+    }
+
+    private static ItemStack shulker(ItemStack... inside) {
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(inside)));
+        return box;
+    }
+
+    /** A different box colour so a plain restock does not treat the player's boxes as "already in the chest". */
+    private static ItemStack redShulker(ItemStack... inside) {
+        ItemStack box = shulker(inside);
+        ItemStack red = new ItemStack(Items.DYED_SHULKER_BOX.red());
+        red.set(net.minecraft.core.component.DataComponents.CONTAINER, box.get(net.minecraft.core.component.DataComponents.CONTAINER));
+        return red;
+    }
+
+    private static long inside(ItemStack box, net.minecraft.world.item.Item item) {
+        long n = 0;
+        for (ItemStack s : dev.leivur.tidyup.logic.ShulkerContents.read(box)) if (s.is(item)) n += s.getCount();
+        return n;
+    }
+
+    private long loose(net.minecraft.world.item.Item item) {
+        long n = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(item)) n += chest.getItem(i).getCount();
+        return n;
+    }
+
+    /** Restock into the chest with shulker support: A (shulker -> chest), B (loose -> chest shulker), uniform skip. */
+    private void shulkerPass() {
+        chest = new SimpleContainer(54);
+        player.getInventory().clearContent();
+        menu = ChestMenu.sixRows(78, player.getInventory(), chest);
+        player.containerMenu = menu;
+        ItemStack[] sand = new ItemStack[27];
+        java.util.Arrays.fill(sand, new ItemStack(Items.SAND, 64));
+        chest.setItem(0, new ItemStack(Items.COBBLESTONE, 10));          // loose in chest -> A pulls cobble out
+        chest.setItem(1, redShulker(new ItemStack(Items.IRON_INGOT, 5)));   // chest shulker holding iron -> B
+        player.getInventory().setItem(9, shulker(new ItemStack(Items.COBBLESTONE, 40), new ItemStack(Items.DIRT, 3)));
+        player.getInventory().setItem(10, shulker(sand));                // uniform full: untouched
+        chest.setItem(2, new ItemStack(Items.SAND, 1));                  // would attract the uniform shulker's sand
+        player.getInventory().setItem(11, new ItemStack(Items.IRON_INGOT, 7));
+        player.getInventory().setItem(12, new ItemStack(Items.GOLD_INGOT, 2));
+        Map<String, Long> before = count();
+        OpRequest r = new OpRequest(menu.containerId, Op.RESTOCK.id, 1, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(),
+                true, true);
+        TidyUp.handle(player, r);
+        long cobbleTotal = loose(Items.COBBLESTONE);
+        check(cobbleTotal == 50, "cobblestone should have come out of the shulker, chest has " + cobbleTotal);
+        ItemStack mine = player.getInventory().getItem(9);
+        check(inside(mine, Items.COBBLESTONE) == 0 && inside(mine, Items.DIRT) == 3, "player shulker contents wrong");
+        check(inside(player.getInventory().getItem(10), Items.SAND) == 27 * 64, "uniform shulker was touched");
+        check(inside(chest.getItem(1), Items.IRON_INGOT) == 12 && loose(Items.IRON_INGOT) == 0,
+                "iron should have gone into the chest shulker, inside=" + inside(chest.getItem(1), Items.IRON_INGOT));
+        check(player.getInventory().getItem(12).is(Items.GOLD_INGOT), "unmatched gold should stay put");
+        // a chest shulker is already in the container: moving items must NOT pull its contents out
+        chest.setItem(5, new ItemStack(Items.IRON_INGOT, 1));
+        chest.setItem(6, redShulker(new ItemStack(Items.GOLD_INGOT, 3)));
+        TidyUp.handle(player, req(Op.RESTOCK, 1, 0L, List.of()));
+        check(inside(chest.getItem(6), Items.GOLD_INGOT) == 3, "restock emptied a chest shulker");
+        // ...but sorting the container does
+        chest.setItem(7, new ItemStack(Items.GOLD_INGOT, 1));
+        TidyUp.handle(player, new OpRequest(menu.containerId, Op.SORT.id, 0, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), true, true));
+        check(loose(Items.GOLD_INGOT) == 4, "sort should pull gold out of the chest shulker, loose=" + loose(Items.GOLD_INGOT));
+        // stack fill only tops up partial stacks: never opens an empty chest slot, not even with shulker contents
+        chest.setItem(10, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(20, shulker(new ItemStack(Items.DIAMOND, 30), new ItemStack(Items.APPLE, 2)));
+        TidyUp.handle(player, new OpRequest(menu.containerId, Op.STACK_FILL.id, 1, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), true, true));
+        check(loose(Items.DIAMOND) == 3 + 30 - 0 || loose(Items.DIAMOND) == 33, "stack fill should top up the partial diamond stack, loose=" + loose(Items.DIAMOND));
+        int diamondStacks = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(Items.DIAMOND)) diamondStacks++;
+        check(diamondStacks == 1, "stack fill opened an extra chest slot for diamonds: " + diamondStacks);
+        log("shulker pass ok (before=" + before.size() + " types)");
+    }
+
+    private static final Item[] FUZZ = {Items.COBBLESTONE, Items.DIRT, Items.SAND, Items.IRON_INGOT, Items.GOLD_INGOT, Items.BREAD};
+
+    private static void deep(Map<String, Long> m, ItemStack s) {
+        if (s.isEmpty()) return;
+        if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(s)) {
+            ItemStack bare = s.copy();
+            bare.remove(net.minecraft.core.component.DataComponents.CONTAINER);
+            m.merge("BOX " + s.getItem() + "#" + bare.getComponentsPatch().hashCode(), 1L, Long::sum);
+            for (ItemStack in : dev.leivur.tidyup.logic.ShulkerContents.read(s)) deep(m, in);
+        } else {
+            m.merge(s.getItem() + "#" + s.getComponentsPatch().hashCode(), (long) s.getCount(), Long::sum);
+        }
+    }
+
+    private Map<String, Long> deepCount() {
+        Map<String, Long> m = new TreeMap<>();
+        for (int i = 0; i < chest.getContainerSize(); i++) deep(m, chest.getItem(i));
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) deep(m, player.getInventory().getItem(i));
+        return m;
+    }
+
+    /** Uniform-full boxes by content item, to prove the filter leaves them alone. */
+    private List<String> uniformBoxes() {
+        List<String> out = new java.util.ArrayList<>();
+        var all = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < chest.getContainerSize(); i++) all.add(chest.getItem(i));
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) all.add(player.getInventory().getItem(i));
+        for (ItemStack s : all)
+            if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(s) && dev.leivur.tidyup.logic.ShulkerContents.isUniformFull(s))
+                out.add(String.valueOf(dev.leivur.tidyup.logic.ShulkerContents.read(s).get(0)));
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private ItemStack randomBox(Random rnd) {
+        ItemStack[] inner = new ItemStack[27];
+        java.util.Arrays.fill(inner, ItemStack.EMPTY);
+        int kind = rnd.nextInt(4);
+        if (kind == 1) { // uniform full
+            Item it = FUZZ[rnd.nextInt(FUZZ.length)];
+            for (int i = 0; i < 27; i++) inner[i] = new ItemStack(it, it.getDefaultMaxStackSize());
+        } else if (kind >= 2) { // mixed
+            for (int i = 0; i < 27; i++)
+                if (rnd.nextInt(3) == 0) { Item it = FUZZ[rnd.nextInt(FUZZ.length)]; inner[i] = new ItemStack(it, 1 + rnd.nextInt(it.getDefaultMaxStackSize())); }
+        }
+        return shulker(inner);
+    }
+
+    /** Random ops with the shulker pre-step on and off: totals (contents included) must always be conserved. */
+    private void shulkerFuzz() {
+        Random rnd = new Random(2024);
+        Op[] ops = Op.values();
+        int runs = 400, changedInner = 0;
+        for (int n = 0; n < runs && !failed; n++) {
+            chest = new SimpleContainer(54);
+            player.getInventory().clearContent();
+            menu = ChestMenu.sixRows(200 + n, player.getInventory(), chest);
+            player.containerMenu = menu;
+            for (int i = 0; i < 54; i++) {
+                int r = rnd.nextInt(10);
+                if (r < 3) chest.setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(20)));
+                else if (r == 3) chest.setItem(i, randomBox(rnd));
+            }
+            for (int i = 0; i < 36; i++) {
+                int r = rnd.nextInt(10);
+                if (r < 3) player.getInventory().setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(20)));
+                else if (r == 3) player.getInventory().setItem(i, randomBox(rnd));
+            }
+            Map<String, Long> before = deepCount();
+            long innerBefore = innerItems();
+            List<String> uniform = uniformBoxes();
+            Op op = ops[rnd.nextInt(ops.length)];
+            int scope = rnd.nextInt(4);
+            boolean extract = rnd.nextBoolean(), excl = rnd.nextBoolean();
+            OpRequest r = new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
+                    rnd.nextLong() & 0xFFFFL, List.of(), List.of(), List.of(), List.of(), extract, excl);
+            TidyUp.handle(player, r);
+            String tag = "run " + n + " op=" + op + " scope=" + scope + " extract=" + extract + " excl=" + excl;
+            check(deepCount().equals(before), "shulker fuzz not conserved: " + tag);
+            if (innerItems() != innerBefore) changedInner++;
+            if (extract && excl) check(uniformBoxes().equals(uniform), "uniform box touched: " + tag);
+            if (!extract) check(deepCount().equals(before), "baseline changed: " + tag);
+            for (int i = 0; i < 54; i++) checkBox(chest.getItem(i), tag);
+            for (int i = 0; i < 36; i++) {
+                checkBox(player.getInventory().getItem(i), tag);
+                ItemStack st = player.getInventory().getItem(i);
+                check(st.getCount() <= st.getMaxStackSize(), "stack over max: " + tag);
+            }
+        }
+        log("shulker fuzz ok (" + runs + " runs, shulker contents changed in " + changedInner + ")");
+        check(changedInner > 20, "fuzz barely exercised the shulker pass: " + changedInner);
+    }
+
+    private long innerItems() {
+        long n = 0;
+        var all = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < chest.getContainerSize(); i++) all.add(chest.getItem(i));
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) all.add(player.getInventory().getItem(i));
+        for (ItemStack s : all)
+            if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(s))
+                for (ItemStack in : dev.leivur.tidyup.logic.ShulkerContents.read(s)) n += in.getCount();
+        return n;
+    }
+
+    private void checkBox(ItemStack s, String tag) {
+        if (!dev.leivur.tidyup.logic.ShulkerContents.isShulker(s)) return;
+        for (ItemStack in : dev.leivur.tidyup.logic.ShulkerContents.read(s)) {
+            check(!dev.leivur.tidyup.logic.ShulkerContents.isShulker(in), "shulker inside shulker: " + tag);
+            check(in.getCount() <= in.getMaxStackSize(), "inner stack over max: " + tag);
+        }
     }
 
     /** Fake Traveler's Backpack menu: unsortable + memory slots and tool slots must stay untouched. */
