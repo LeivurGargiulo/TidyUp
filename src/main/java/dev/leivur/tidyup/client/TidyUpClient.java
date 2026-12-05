@@ -217,32 +217,73 @@ public class TidyUpClient implements ClientModInitializer {
     }
 
     private static void addButtons(Minecraft mc, AbstractContainerScreen<?> screen) {
-        record B(String label, String tip, Op op) {}
         boolean hasContainer = hasContainer(mc, screen.getMenu());
         MenuPolicy pol = policy(screen.getMenu());
-        List<B> defs = new ArrayList<>();
-        if (pol.buttonShown(Op.SORT)) defs.add(new B("S", "tidyup.button.sort", Op.SORT));
         if (hasContainer) {
-            if (pol.buttonShown(Op.STACK_FILL)) defs.add(new B("F", "tidyup.button.fill", Op.STACK_FILL));
-            if (pol.buttonShown(Op.RESTOCK)) defs.add(new B("R", "tidyup.button.restock", Op.RESTOCK));
-            if (pol.buttonShown(Op.TRANSFER)) defs.add(new B("T", "tidyup.button.transfer", Op.TRANSFER));
+            addContainerGrid(mc, screen, pol);
+            return;
         }
+        List<Op> ops = new ArrayList<>();
+        if (pol.buttonShown(Op.SORT)) ops.add(Op.SORT);
+        int count = ops.size();
         int[] index = {0};
-        for (B d : defs) {
-            // with a container the buttons act on it (sort) or push player items into it (others)
-            Button b = Button.builder(Component.literal(d.label()), btn -> perform(mc, screen, d.op(),
-                            hasContainer && d.op() == Op.SORT ? containerScope() : playerScope(),
-                            orderFor(mc.hasShiftDown() ? 1 : 0, mc.hasControlDown() ? 1 : 0,
-                                    InputConstants.isKeyDown(InputConstants.KEY_LALT) ? 1 : 0)))
-                    .size(BTN, BTN).tooltip(UiBridge.tooltip(d.tip(), d.op())).build();
-            UiBridge.addButton(screen, "tidyup:" + d.op().name().toLowerCase(), "tidyup.screen_button." + d.op().name().toLowerCase(),
-                    b, slotPos(screen, index[0]++, defs.size() + 1));
+        for (Op op : ops) {
+            Button b = Button.builder(Component.literal("S"), btn -> perform(mc, screen, op, playerScope(), currentOrder(mc)))
+                    .size(BTN, BTN).tooltip(UiBridge.tooltip("tidyup.button.sort", op)).build();
+            UiBridge.addButton(screen, "tidyup:" + op.name().toLowerCase(), "tidyup.screen_button." + op.name().toLowerCase(),
+                    b, slotPos(screen, index[0]++, count + 1));
         }
-        // gear: per-menu policy editor (which buttons, ignored slots, auto-sort)
+        addGear(screen, slotPos(screen, index[0], count + 1));
+    }
+
+    /**
+     * With a container open the buttons sit at the container's top-left corner, in rows:
+     * S + gear, then container -> inventory (down arrow) F/R/T, then inventory -> container (up arrow) F/R/T.
+     */
+    private static void addContainerGrid(Minecraft mc, AbstractContainerScreen<?> screen, MenuPolicy pol) {
+        if (pol.buttonShown(Op.SORT)) {
+            Button b = Button.builder(Component.literal("S"), btn -> perform(mc, screen, Op.SORT, containerScope(), currentOrder(mc)))
+                    .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip("tidyup.button.sort", Op.SORT)).build();
+            UiBridge.addButton(screen, "tidyup:sort", "tidyup.screen_button.sort", b, cell(screen, 0, 0));
+        }
+        Op[] moves = {Op.STACK_FILL, Op.RESTOCK, Op.TRANSFER};
+        String[] letters = {"F", "R", "T"};
+        for (int i = 0; i < moves.length; i++) {
+            Op op = moves[i];
+            if (!pol.buttonShown(op)) continue;
+            String name = op.name().toLowerCase();
+            String tip = "tidyup.button." + (op == Op.STACK_FILL ? "fill" : name);
+            Button down = Button.builder(Component.literal("\u2193" + letters[i]), btn -> perform(mc, screen, op, containerScope(), currentOrder(mc)))
+                    .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip(tip + "_down", op)).build();
+            UiBridge.addButton(screen, "tidyup:" + name + "_down", "tidyup.screen_button." + name + "_down", down, cell(screen, 1, i));
+            Button up = Button.builder(Component.literal("\u2191" + letters[i]), btn -> perform(mc, screen, op, playerScope(), currentOrder(mc)))
+                    .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip(tip, op)).build();
+            UiBridge.addButton(screen, "tidyup:" + name, "tidyup.screen_button." + name, up, cell(screen, 2, i));
+        }
+        addGear(screen, cell(screen, 0, 1));
+    }
+
+    private static java.util.function.Supplier<int[]> cell(Screen screen, int row, int col) {
+        return () -> {
+            AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
+            ClientConfig c = ClientConfig.get();
+            int[] p = ButtonLayout.cell(win.tidyup$leftPos(), win.tidyup$topPos(), row, col);
+            return new int[]{p[0] + c.buttonOffsetX, p[1] + c.buttonOffsetY};
+        };
+    }
+
+    private static SortOrder currentOrder(Minecraft mc) {
+        return orderFor(mc.hasShiftDown() ? 1 : 0, mc.hasControlDown() ? 1 : 0,
+                InputConstants.isKeyDown(InputConstants.KEY_LALT) ? 1 : 0);
+    }
+
+    /** Gear: per-menu policy editor (which buttons, ignored slots, auto-sort). */
+    private static void addGear(Screen screen, java.util.function.Supplier<int[]> pos) {
+        AbstractContainerScreen<?> acs = (AbstractContainerScreen<?>) screen;
         Button gear = Button.builder(Component.literal("\u2699"), btn ->
-                        UiBridge.openPolicy(screen, screen.getMenu().getClass().getName(), screen.getTitle()))
+                        UiBridge.openPolicy(screen, acs.getMenu().getClass().getName(), screen.getTitle()))
                 .size(BTN, BTN).tooltip(Tooltip.create(Component.translatable("tidyup.button.policy"))).build();
-        UiBridge.addButton(screen, "tidyup:policy", "tidyup.screen_button.policy", gear, slotPos(screen, index[0], defs.size() + 1));
+        UiBridge.addButton(screen, "tidyup:policy", "tidyup.screen_button.policy", gear, pos);
     }
 
     /**

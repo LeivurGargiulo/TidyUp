@@ -57,6 +57,7 @@ public class ServerStressTest implements ModInitializer {
             hotbarSkipped();
             sortPlayerWithLocks();
             transferOps();
+            containerToInventory();
             refusals();
         } catch (Throwable t) {
             t.printStackTrace();
@@ -419,6 +420,65 @@ public class ServerStressTest implements ModInitializer {
         log("transfer: freeChest=" + freeChest + " rowsLeft=" + left);
         log("transfer: status=" + r.status() + " moved=" + r.moved() + " playerRowsEmpty=" + playerEmpty);
         check(r.moved() > 0, "transfer moved nothing");
+    }
+
+    /** Container -> inventory (scope 0/3) for fill, restock and transfer, fuzzed: nothing lost, duplicated or overfull. */
+    private void containerToInventory() {
+        Random rnd = new Random(11);
+        var inv = player.getInventory();
+        Op[] ops = {Op.STACK_FILL, Op.RESTOCK, Op.TRANSFER};
+        for (int n = 0; n < 300; n++) {
+            open(rnd, 5 + rnd.nextInt(40));
+            for (int i = 0; i < 54; i++) { // legal stacks only (swords do not stack)
+                ItemStack c = chest.getItem(i);
+                if (c.getCount() > c.getMaxStackSize()) c.setCount(c.getMaxStackSize());
+            }
+            for (int i = 0; i < 36; i++)
+                if (rnd.nextInt(3) == 0) {
+                    Item t = TYPES[rnd.nextInt(TYPES.length)];
+                    inv.setItem(i, new ItemStack(t, 1 + rnd.nextInt(Math.min(40, t.getDefaultMaxStackSize()))));
+                }
+            Op op = ops[rnd.nextInt(ops.length)];
+            int scope = rnd.nextBoolean() ? 0 : 3;
+            long mask = 0;
+            for (int i = 9; i < 36; i++) if (rnd.nextInt(6) == 0) mask |= 1L << i;
+            List<Integer> ignored = new java.util.ArrayList<>();
+            for (int i = 0; i < 54; i++) if (rnd.nextInt(8) == 0) ignored.add(i);
+            String tag = "c2i run " + n + " op=" + op + " scope=" + scope;
+
+            Map<String, Long> before = count();
+            ItemStack[] chestBefore = new ItemStack[54], invBefore = new ItemStack[inv.getContainerSize()];
+            for (int i = 0; i < 54; i++) chestBefore[i] = chest.getItem(i).copy();
+            for (int i = 0; i < invBefore.length; i++) invBefore[i] = inv.getItem(i).copy();
+            java.util.Set<Item> typesBefore = new java.util.HashSet<>();
+            for (int i = 0; i < invBefore.length; i++) if (!invBefore[i].isEmpty()) typesBefore.add(invBefore[i].getItem());
+            int stacksBefore = 0;
+            for (ItemStack st : invBefore) if (!st.isEmpty()) stacksBefore++;
+
+            SortService.Result r = TidyUp.handle(player, req(op, scope, mask, ignored));
+            check(r.status() != SortService.FAILED, tag + " was rolled back (FAILED)");
+            check(count().equals(before), tag + " items lost or duplicated");
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack st = inv.getItem(i);
+                check(st.getCount() <= st.getMaxStackSize(), tag + " overfull stack in inv slot " + i);
+                if (i >= 9 && i < 36 && (mask & (1L << i)) != 0)
+                    check(ItemStack.matches(st, invBefore[i]), tag + " locked slot " + i + " changed");
+                if (scope == 0 && i < 9) check(ItemStack.matches(st, invBefore[i]), tag + " hotbar slot " + i + " changed with scope 0");
+                if (i >= 36) check(ItemStack.matches(st, invBefore[i]), tag + " armor/offhand slot " + i + " changed");
+            }
+            for (int i = 0; i < 54; i++) {
+                check(chest.getItem(i).getCount() <= chest.getItem(i).getMaxStackSize(), tag + " overfull chest slot " + i);
+                if (ignored.contains(i)) check(ItemStack.matches(chest.getItem(i), chestBefore[i]), tag + " ignored chest slot " + i + " changed");
+            }
+            int stacksAfter = 0;
+            for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty()) stacksAfter++;
+            if (op == Op.STACK_FILL) check(stacksAfter == stacksBefore, tag + " fill created or removed inventory stacks");
+            if (op == Op.RESTOCK)
+                for (int i = 0; i < inv.getContainerSize(); i++)
+                    if (invBefore[i].isEmpty() && !inv.getItem(i).isEmpty())
+                        check(typesBefore.contains(inv.getItem(i).getItem()), tag + " restock brought a new item type");
+        }
+        log("container -> inventory fuzz ok");
     }
 
     private void refusals() {

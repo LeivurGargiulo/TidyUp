@@ -109,5 +109,17 @@
   "tidyup.corner.top_right": "Top right",
   "tidyup.corner.bottom_right": "Bottom right",
   "tidyup.corner.top_left": "Top left",
-  "tidyup.corner.bottom_left": "Bottom left"
+  "tidyup.corner.bottom_left": "Bottom left",
+  "tidyup.button.fill_down": "Fill stacks: top up partial stacks in your inventory",
+  "tidyup.button.restock_down": "Restock: take item types your inventory already has",
+  "tidyup.button.transfer_down": "Take everything into your inventory",
+  "tidyup.button.fill_down.title": "Fill stacks (to inventory)",
+  "tidyup.button.fill_down.line": "Tops up partial stacks in your inventory from the container.",
+  "tidyup.button.restock_down.title": "Restock (to inventory)",
+  "tidyup.button.restock_down.line": "Takes item types your inventory already has.",
+  "tidyup.button.transfer_down.title": "Take all (to inventory)",
+  "tidyup.button.transfer_down.line": "Moves everything to your inventory.",
+  "tidyup.screen_button.stack_fill_down": "TidyUp: fill stacks (to inventory)",
+  "tidyup.screen_button.restock_down": "TidyUp: restock (to inventory)",
+  "tidyup.screen_button.transfer_down": "TidyUp: take all (to inventory)"
 }
