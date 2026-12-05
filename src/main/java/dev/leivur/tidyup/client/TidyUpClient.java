@@ -226,7 +226,7 @@ public class TidyUpClient implements ClientModInitializer {
             if (pol.buttonShown(Op.RESTOCK)) defs.add(new B("R", "tidyup.button.restock", Op.RESTOCK));
             if (pol.buttonShown(Op.TRANSFER)) defs.add(new B("T", "tidyup.button.transfer", Op.TRANSFER));
         }
-        List<Button> buttons = new ArrayList<>();
+        int[] index = {0};
         for (B d : defs) {
             // with a container the buttons act on it (sort) or push player items into it (others)
             Button b = Button.builder(Component.literal(d.label()), btn -> perform(mc, screen, d.op(),
@@ -234,29 +234,24 @@ public class TidyUpClient implements ClientModInitializer {
                             orderFor(mc.hasShiftDown() ? 1 : 0, mc.hasControlDown() ? 1 : 0,
                                     InputConstants.isKeyDown(InputConstants.KEY_LALT) ? 1 : 0)))
                     .size(BTN, BTN).tooltip(UiBridge.tooltip(d.tip(), d.op())).build();
-            Screens.getWidgets(screen).add(b);
-            buttons.add(b);
+            UiBridge.addButton(screen, "tidyup:" + d.op().name().toLowerCase(), "TidyUp: " + d.label() + " (" + d.op().name().toLowerCase() + ")",
+                    b, slotPos(screen, index[0]++));
         }
         // gear: per-menu policy editor (which buttons, ignored slots, auto-sort)
         Button gear = Button.builder(Component.literal("\u2699"), btn ->
                         UiBridge.openPolicy(screen, screen.getMenu().getClass().getName(), screen.getTitle()))
                 .size(BTN, BTN).tooltip(Tooltip.create(Component.translatable("tidyup.button.policy"))).build();
-        Screens.getWidgets(screen).add(gear);
-        buttons.add(gear);
-        place(screen, buttons);
-        ScreenEvents.beforeExtract(screen).register((s, g, mx, my, dt) -> place(screen, buttons));
+        UiBridge.addButton(screen, "tidyup:policy", "TidyUp: Settings (gear)", gear, slotPos(screen, index[0]));
     }
 
     /** Vertical strip on the right edge of the window (top), following it every frame. */
-    private static void place(Screen screen, List<Button> buttons) {
-        AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
-        boolean horiz = ClientConfig.get().buttonsHorizontal;
-        int x = win.tidyup$leftPos() + win.tidyup$imageWidth() + 2;
-        int y = win.tidyup$topPos();
-        for (Button b : buttons) {
-            b.setX(x);
-            b.setY(y);
-            if (horiz) x += BTN + 2; else y += BTN + 2;
-        }
+    private static java.util.function.Supplier<int[]> slotPos(Screen screen, int index) {
+        return () -> {
+            AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
+            boolean horiz = ClientConfig.get().buttonsHorizontal;
+            int x = win.tidyup$leftPos() + win.tidyup$imageWidth() + 2;
+            int y = win.tidyup$topPos();
+            return horiz ? new int[]{x + index * (BTN + 2), y} : new int[]{x, y + index * (BTN + 2)};
+        };
     }
 }

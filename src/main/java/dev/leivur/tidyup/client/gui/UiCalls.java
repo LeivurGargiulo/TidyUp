@@ -17,6 +17,12 @@ final class UiCalls {
         return b.build();
     }
 
+    static void addButton(net.minecraft.client.gui.screens.Screen screen, String id, String name,
+                          net.minecraft.client.gui.components.AbstractWidget button,
+                          java.util.function.Supplier<int[]> defaultPos) {
+        dev.leivur.ui.overlay.ScreenButtons.add(screen, id, Component.literal(name), button, defaultPos);
+    }
+
     static void toast(Component message, boolean bad) {
         Component title = Component.literal("TidyUp");
         if (bad) Toasts.warn(title, message); else Toasts.info(title, message);

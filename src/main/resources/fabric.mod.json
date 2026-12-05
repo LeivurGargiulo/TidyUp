@@ -24,6 +24,6 @@
     "java": ">=25",
     "fabric-api": "*"
   },
-  "recommends": { "leivurui": ">=0.1.9" },
+  "recommends": { "leivurui": ">=0.2.0" },
   "suggests": { "modmenu": "*" }
 }
