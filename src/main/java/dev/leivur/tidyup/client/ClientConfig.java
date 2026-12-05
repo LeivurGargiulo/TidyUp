@@ -37,12 +37,16 @@ public final class ClientConfig {
     public boolean showButtons = true;
     public boolean buttonsHorizontal = false;
     /** Which corner of the window the button strip hugs (outside the window edge). */
-    public ButtonCorner buttonCorner = ButtonCorner.BOTTOM_RIGHT;
+    public ButtonCorner buttonCorner = ButtonCorner.GRID;
+    /** Colour (#RRGGBB) and opacity (0-100 %) of the lock mark, a filled circle in the slot's top-right corner. */
+    public String lockMarkColor = "#D03030";
+    public int lockMarkOpacity = 100;
     /** Extra pixel shift of the strip, on top of the corner. */
     public int buttonOffsetX = 0;
     public int buttonOffsetY = 0;
 
-    public enum ButtonCorner { TOP_RIGHT, BOTTOM_RIGHT, TOP_LEFT, BOTTOM_LEFT }
+    /** GRID: with a container open, a grid at the container's top-left; in the plain inventory it acts like BOTTOM_RIGHT. */
+    public enum ButtonCorner { GRID, TOP_RIGHT, BOTTOM_RIGHT, TOP_LEFT, BOTTOM_LEFT }
     /** Without the mod on the server, do the work with click packets. */
     public boolean useClientFallback = true;
     /** Hide Traveler's Backpack's own sort/transfer buttons and use TidyUp's. */
@@ -82,6 +86,8 @@ public final class ClientConfig {
                 if (c != null) {
                     c.packetsPerTick = Math.max(1, Math.min(200, c.packetsPerTick));
                     if (c.buttonCorner == null) c.buttonCorner = ButtonCorner.BOTTOM_RIGHT;
+                    if (LockMark.parseColor(c.lockMarkColor) == null) c.lockMarkColor = "#D03030";
+                    c.lockMarkOpacity = Math.max(0, Math.min(100, c.lockMarkOpacity));
                     current = c;
                 }
             } else {

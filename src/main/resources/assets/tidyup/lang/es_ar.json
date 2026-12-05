@@ -126,5 +126,8 @@
   "tidyup.button.to_shulkers.title": "Inventario a shulkers",
   "tidyup.button.to_shulkers.line": "Mete tus items sueltos en las shulkers de este contenedor: primero las que ya los tienen, después las vacías.",
   "tidyup.screen_button.to_shulkers": "TidyUp: inventario a shulkers",
-  "tidyup.op.to_shulkers": "Inventario a shulkers"
+  "tidyup.op.to_shulkers": "Inventario a shulkers",
+  "tidyup.corner.grid": "Grilla del contenedor (arriba a la izquierda)",
+  "tidyup.ui.lock_mark_color": "Color de la marca de bloqueo (#RRGGBB)",
+  "tidyup.ui.lock_mark_opacity": "Opacidad de la marca de bloqueo (%)"
 }

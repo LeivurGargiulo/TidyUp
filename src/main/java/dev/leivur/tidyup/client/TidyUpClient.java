@@ -126,11 +126,18 @@ public class TidyUpClient implements ClientModInitializer {
                     continue;
                 }
                 if (!LockStore.isLocked(slot.getContainerSlot())) continue;
+                ClientConfig cc = ClientConfig.get();
+                int mark = LockMark.argb(cc.lockMarkColor, cc.lockMarkOpacity);
                 if (slot.hasItem()) {
-                    if (ClientConfig.get().lockTintSlot) g.fill(x, y, x + 16, y + 16, 0x66D03030);
-                    g.fill(x + 12, y, x + 16, y + 4, 0xFFD03030); // corner mark
+                    if (cc.lockTintSlot) g.fill(x, y, x + 16, y + 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 5) & 0xFF) << 24));
+                    // corner mark: a filled circle
+                    int cx = x + 12, cy = y + 3;
+                    for (int dy = -LockMark.RADIUS; dy <= LockMark.RADIUS; dy++) {
+                        int w = LockMark.halfWidth(dy);
+                        g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, mark);
+                    }
                 } else {
-                    g.outline(x, y, 16, 16, 0xAAD03030); // reserved, empty
+                    g.outline(x, y, 16, 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 3) & 0xFF) << 24)); // reserved, empty
                 }
             }
         });
@@ -241,10 +248,19 @@ public class TidyUpClient implements ClientModInitializer {
      * S + gear, then container -> inventory (down arrow) F/R/T, then inventory -> container (up arrow) F/R/T.
      */
     private static void addContainerGrid(Minecraft mc, AbstractContainerScreen<?> screen, MenuPolicy pol) {
+        // GRID: cells at the container's top-left. Any other corner: one strip along that corner, like the plain inventory.
+        boolean grid = ClientConfig.get().buttonCorner == ClientConfig.ButtonCorner.GRID;
+        boolean toShulkers = pol.buttonShown(Op.TO_SHULKERS) && hasShulkers(screen.getMenu());
+        int total = (pol.buttonShown(Op.SORT) ? 1 : 0) + 1 + (toShulkers ? 1 : 0);
+        for (Op o : new Op[]{Op.STACK_FILL, Op.RESTOCK, Op.TRANSFER}) if (pol.buttonShown(o)) total += 2;
+        int[] seq = {0};
+        final int count = total;
+        java.util.function.BiFunction<Integer, Integer, java.util.function.Supplier<int[]>> at = (row, col) ->
+                grid ? cell(screen, row, col) : slotPos(screen, seq[0]++, count, ButtonLayout.WIDTH, ButtonLayout.HEIGHT);
         if (pol.buttonShown(Op.SORT)) {
             Button b = Button.builder(Component.literal("S"), btn -> perform(mc, screen, Op.SORT, containerScope(), currentOrder(mc)))
                     .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip("tidyup.button.sort", Op.SORT)).build();
-            UiBridge.addButton(screen, "tidyup:sort", "tidyup.screen_button.sort", b, cell(screen, 0, 0));
+            UiBridge.addButton(screen, "tidyup:sort", "tidyup.screen_button.sort", b, at.apply(0, 0));
         }
         Op[] moves = {Op.STACK_FILL, Op.RESTOCK, Op.TRANSFER};
         String[] letters = {"F", "R", "T"};
@@ -255,17 +271,17 @@ public class TidyUpClient implements ClientModInitializer {
             String tip = "tidyup.button." + (op == Op.STACK_FILL ? "fill" : name);
             Button down = Button.builder(Component.literal("\u2193" + letters[i]), btn -> perform(mc, screen, op, containerScope(), currentOrder(mc)))
                     .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip(tip + "_down", op)).build();
-            UiBridge.addButton(screen, "tidyup:" + name + "_down", "tidyup.screen_button." + name + "_down", down, cell(screen, 1, i));
+            UiBridge.addButton(screen, "tidyup:" + name + "_down", "tidyup.screen_button." + name + "_down", down, at.apply(1, i));
             Button up = Button.builder(Component.literal("\u2191" + letters[i]), btn -> perform(mc, screen, op, playerScope(), currentOrder(mc)))
                     .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip(tip, op)).build();
-            UiBridge.addButton(screen, "tidyup:" + name, "tidyup.screen_button." + name, up, cell(screen, 2, i));
+            UiBridge.addButton(screen, "tidyup:" + name, "tidyup.screen_button." + name, up, at.apply(2, i));
         }
-        if (pol.buttonShown(Op.TO_SHULKERS) && hasShulkers(screen.getMenu())) {
+        if (toShulkers) {
             Button b = Button.builder(Component.literal("\u2191\u25A3"), btn -> perform(mc, screen, Op.TO_SHULKERS, playerScope(), currentOrder(mc)))
                     .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip("tidyup.button.to_shulkers", Op.TO_SHULKERS)).build();
-            UiBridge.addButton(screen, "tidyup:to_shulkers", "tidyup.screen_button.to_shulkers", b, cell(screen, 0, 2));
+            UiBridge.addButton(screen, "tidyup:to_shulkers", "tidyup.screen_button.to_shulkers", b, at.apply(0, 2));
         }
-        addGear(screen, cell(screen, 0, 1));
+        addGear(screen, at.apply(0, 1));
     }
 
     private static boolean hasShulkers(AbstractContainerMenu menu) {
@@ -304,21 +320,26 @@ public class TidyUpClient implements ClientModInitializer {
      * window when "horizontal buttons" is on); bottom corners grow upward so the first button is topmost.
      */
     private static java.util.function.Supplier<int[]> slotPos(Screen screen, int index, int count) {
+        return slotPos(screen, index, count, BTN, BTN);
+    }
+
+    private static java.util.function.Supplier<int[]> slotPos(Screen screen, int index, int count, int bw, int bh) {
         return () -> {
             AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
             ClientConfig c = ClientConfig.get();
-            int step = BTN + 2;
+            int step = (c.buttonsHorizontal ? bw : bh) + 2;
             int left = win.tidyup$leftPos(), top = win.tidyup$topPos();
             int right = left + win.tidyup$imageWidth(), bottom = top + win.tidyup$imageHeight();
-            boolean isRight = c.buttonCorner == ClientConfig.ButtonCorner.TOP_RIGHT || c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_RIGHT;
-            boolean isBottom = c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_RIGHT || c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_LEFT;
+            ClientConfig.ButtonCorner corner = c.buttonCorner == ClientConfig.ButtonCorner.GRID ? ClientConfig.ButtonCorner.BOTTOM_RIGHT : c.buttonCorner;
+            boolean isRight = corner == ClientConfig.ButtonCorner.TOP_RIGHT || corner == ClientConfig.ButtonCorner.BOTTOM_RIGHT;
+            boolean isBottom = corner == ClientConfig.ButtonCorner.BOTTOM_RIGHT || corner == ClientConfig.ButtonCorner.BOTTOM_LEFT;
             int x, y;
             if (c.buttonsHorizontal) {
                 // row just outside the top/bottom edge, flush with the chosen side
                 x = isRight ? right - (count - index) * step + 2 : left + index * step;
-                y = isBottom ? bottom + 2 : top - BTN - 2;
+                y = isBottom ? bottom + 2 : top - bh - 2;
             } else {
-                x = isRight ? right + 2 : left - BTN - 2;
+                x = isRight ? right + 2 : left - bw - 2;
                 y = isBottom ? bottom - (count - index) * step + 2 : top + index * step;
             }
             return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};

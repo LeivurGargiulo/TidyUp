@@ -42,6 +42,7 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 
 ## Config
 - Client: `config/tidyup-client.json` (also the options screen: key `N` or Mod Menu). Shulkers (0.3.0): `useShulkers` (items go into shulkers that already hold them, never out), `sortInsideShulkers`, `shulkerExcludeUniform`. Sort puts shulkers last, grouped by content; the new button/op "inventory to shulkers" fills a container's shulkers (matching ones first, then empty). The request packet changed in 0.3.0, so client and server must both be 0.3.0.
+- Button placement (0.3.1): `buttonCorner` `GRID` (default) puts the buttons in a grid at an open container's top-left; any other corner (with `buttonsHorizontal` or vertical) puts them in one strip there instead. The lock mark is a circle: `lockMarkColor` (`#RRGGBB`) and `lockMarkOpacity` (0-100).
 - Server: `config/tidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten.
 - Locks: `config/tidyup-locks.json`
 

@@ -126,5 +126,8 @@
   "tidyup.button.to_shulkers.title": "Inventory to shulkers",
   "tidyup.button.to_shulkers.line": "Puts your loose items into the shulkers of this container: ones that already hold them first, then empty ones.",
   "tidyup.screen_button.to_shulkers": "TidyUp: inventory to shulkers",
-  "tidyup.op.to_shulkers": "Inventory to shulkers"
+  "tidyup.op.to_shulkers": "Inventory to shulkers",
+  "tidyup.corner.grid": "Container grid (top-left)",
+  "tidyup.ui.lock_mark_color": "Lock mark colour (#RRGGBB)",
+  "tidyup.ui.lock_mark_opacity": "Lock mark opacity (%)"
 }

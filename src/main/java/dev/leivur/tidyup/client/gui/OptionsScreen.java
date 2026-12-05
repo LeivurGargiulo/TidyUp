@@ -2,6 +2,7 @@ package dev.leivur.tidyup.client.gui;
 
 import net.minecraft.client.resources.language.I18n;
 import dev.leivur.tidyup.client.ClientConfig;
+import dev.leivur.tidyup.client.LockMark;
 import dev.leivur.tidyup.client.LockStore;
 import dev.leivur.tidyup.logic.SortOrder;
 import dev.leivur.ui.config.ConfigBuilder;
@@ -44,10 +45,13 @@ public final class OptionsScreen {
                 .toggle(I18n.get("tidyup.ui.show_buttons"), () -> c.showButtons, v -> c.showButtons = v, true)
                 .toggle(I18n.get("tidyup.ui.horizontal_buttons"), () -> c.buttonsHorizontal, v -> c.buttonsHorizontal = v, false)
                 .choice(I18n.get("tidyup.ui.button_corner"), java.util.List.of(ClientConfig.ButtonCorner.values()), () -> c.buttonCorner,
-                        v -> c.buttonCorner = v, ClientConfig.ButtonCorner.BOTTOM_RIGHT,
+                        v -> c.buttonCorner = v, ClientConfig.ButtonCorner.GRID,
                         v -> Component.translatable("tidyup.corner." + v.name().toLowerCase()))
                 .integer(I18n.get("tidyup.ui.button_offset_x"), () -> c.buttonOffsetX, v -> c.buttonOffsetX = v, 0, -200, 200)
                 .integer(I18n.get("tidyup.ui.button_offset_y"), () -> c.buttonOffsetY, v -> c.buttonOffsetY = v, 0, -200, 200)
+                .text(I18n.get("tidyup.ui.lock_mark_color"), () -> c.lockMarkColor,
+                        v -> c.lockMarkColor = LockMark.parseColor(v) == null ? c.lockMarkColor : (v.trim().startsWith("#") ? v.trim() : "#" + v.trim()), "#D03030", 9)
+                .integer(I18n.get("tidyup.ui.lock_mark_opacity"), () -> c.lockMarkOpacity, v -> c.lockMarkOpacity = v, 100, 0, 100)
                 .toggle(I18n.get("tidyup.ui.replace_traveler_s_backpack_sorting"), () -> c.replaceBackpackSort, v -> c.replaceBackpackSort = v, true)
                 .tooltip(I18n.get("tidyup.ui.hides_the_backpack_s_own_sort_buttons_ti"))
                 .action(I18n.get("tidyup.ui.menu_policies"), () -> mc.setScreenAndShow(PoliciesScreen.create(self[0])))
