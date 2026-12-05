@@ -53,6 +53,35 @@ final class ShulkerPass {
         return moved;
     }
 
+    /**
+     * Opt-in: takes items out of the shulkers in {@code boxes} (the container side) into {@code dst}, with the same
+     * rules as a loose stack: {@code fillOnly} tops up partial stacks only, {@code matchOnly} needs the item type to
+     * be in {@code dst} already. Only what fits leaves the shulker; the boxes themselves never move.
+     */
+    static int unload(ServerPlayer player, List<Slot> boxes, List<Slot> dst, boolean fillOnly, boolean matchOnly, boolean excludeUniform) {
+        int moved = 0;
+        for (Slot sh : shulkers(player, boxes, excludeUniform)) {
+            NonNullList<ItemStack> inner = ShulkerContents.read(sh.getItem());
+            int before = moved;
+            for (int i = 0; i < inner.size(); i++) {
+                ItemStack st = inner.get(i);
+                if (st.isEmpty() || (matchOnly && !SortService.containsType(dst, st))) continue;
+                int had = st.getCount();
+                ItemStack rest = st.copy();
+                SortService.topUp(rest, dst);
+                if (!fillOnly) SortService.fillEmpty(rest, dst);
+                if (rest.getCount() == had) continue;
+                moved += had - rest.getCount();
+                inner.set(i, rest.isEmpty() ? ItemStack.EMPTY : rest);
+            }
+            if (moved != before) {
+                ShulkerContents.write(sh.getItem(), inner);
+                sh.setChanged();
+            }
+        }
+        return moved;
+    }
+
     private static int put(Slot sh, NonNullList<ItemStack> inner, ItemStack rest, boolean fillOnly) {
         int before = rest.getCount();
         insert(inner, rest, fillOnly);

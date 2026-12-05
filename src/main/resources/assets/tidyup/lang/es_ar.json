@@ -122,6 +122,8 @@
   "tidyup.screen_button.stack_fill_down": "TidyUp: rellenar stacks (al inventario)",
   "tidyup.screen_button.restock_down": "TidyUp: reponer (al inventario)",
   "tidyup.screen_button.transfer_down": "TidyUp: traer todo (al inventario)",
+  "tidyup.ui.shulker_unload": "Fill/restock vacían shulkers del contenedor",
+  "tidyup.ui.shulker_unload_tip": "Apagado por defecto (única excepción a \"las shulkers nunca se vacían\"). Prendido, Fill stacks y Restock al inventario también sacan items de las shulkers del contenedor abierto: solo lo que entra, mismas reglas que los stacks sueltos, las cajas quedan. Requiere TidyUp en el servidor.",
   "tidyup.ui.shulker_sort_inside": "Ordenar dentro de las shulkers",
   "tidyup.button.to_shulkers.title": "Inventario a shulkers",
   "tidyup.button.to_shulkers.line": "Mete tus items sueltos en las shulkers de este contenedor: primero las que ya los tienen, después las vacías.",

@@ -210,7 +210,7 @@ public class TidyUpClient implements ClientModInitializer {
         if (ClientState.fastPath()) {
             ClientPlayNetworking.send(new OpRequest(menu.containerId, op.id, scope, order.id, LockStore.mask(),
                     ignored, cfg.startOverrideItems, cfg.endOverrideItems, cfg.customRules,
-                    cfg.useShulkers, cfg.shulkerExcludeUniform, cfg.sortInsideShulkers));
+                    cfg.useShulkers, cfg.shulkerExcludeUniform, cfg.sortInsideShulkers, cfg.unloadShulkers));
             return;
         }
         if (!cfg.useClientFallback) {

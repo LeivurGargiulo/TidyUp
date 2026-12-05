@@ -22,6 +22,7 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
   - **Sort**: before sorting, what a shulker holds comes out when the same item is loose among the slots being sorted. Items that do not fit stay in the shulker.
   - **Fill stacks / Restock / Transfer into a container**: your shulkers empty into the container when it already has that item loose, and your loose items go into a container shulker that already holds them (after topping up the container's own loose stacks). Shulkers already inside the container are not emptied by these moves, only by Sort.
   - *Skip full single-item shulkers* (on by default) leaves shulkers completely filled with one item alone. Stacked shulkers (more than one in a slot) are ignored. The click-packet fallback ignores these options.
+  - *Fill/restock empties container shulkers* (off by default, 0.3.4): the one exception to "never emptied". Fill stacks / Restock to inventory also pull from the shulkers of the open container, only what fits.
   - Item totals are checked including the contents of every shulker, so the all-or-nothing rollback also protects what is inside them.
 - **Hotbar is skipped by default** (never sorted, filled or used as a destination); the *Include hotbar* option turns it on
 - Middle-click on a slot sorts that side; Shift / Ctrl / Alt pick the alternative sort orders

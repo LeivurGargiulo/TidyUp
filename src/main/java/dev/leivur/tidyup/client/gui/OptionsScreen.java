@@ -34,6 +34,8 @@ public final class OptionsScreen {
                 .tooltip(I18n.get("tidyup.ui.shulker_extract_tip"))
                 .toggle(I18n.get("tidyup.ui.shulker_exclude_uniform"), () -> c.shulkerExcludeUniform, v -> c.shulkerExcludeUniform = v, true)
                 .tooltip(I18n.get("tidyup.ui.shulker_exclude_uniform_tip"))
+                .toggle(I18n.get("tidyup.ui.shulker_unload"), () -> c.unloadShulkers, v -> c.unloadShulkers = v, false)
+                .tooltip(I18n.get("tidyup.ui.shulker_unload_tip"))
                 .toggle(I18n.get("tidyup.ui.middle_click_sorts"), () -> c.middleClickSort, v -> c.middleClickSort = v, true)
                 .action(I18n.get("tidyup.ui.edit_custom_sort_rules"), () -> mc.setScreenAndShow(
                         StringListScreen.create(self[0], Component.translatable("tidyup.rules.title"), c.customRules, ClientConfig::save, true)))

@@ -122,6 +122,8 @@
   "tidyup.screen_button.stack_fill_down": "TidyUp: fill stacks (to inventory)",
   "tidyup.screen_button.restock_down": "TidyUp: restock (to inventory)",
   "tidyup.screen_button.transfer_down": "TidyUp: take all (to inventory)",
+  "tidyup.ui.shulker_unload": "Fill/restock empties container shulkers",
+  "tidyup.ui.shulker_unload_tip": "Off by default (the one exception to \"shulkers are never emptied\"). When on, Fill stacks and Restock to inventory also take items out of the shulkers in the open container: only what fits, same rules as loose stacks, the boxes stay. Needs TidyUp on the server.",
   "tidyup.ui.shulker_sort_inside": "Sort inside shulkers",
   "tidyup.button.to_shulkers.title": "Inventory to shulkers",
   "tidyup.button.to_shulkers.line": "Puts your loose items into the shulkers of this container: ones that already hold them first, then empty ones.",

@@ -53,6 +53,8 @@ public class ServerStressTest implements ModInitializer {
             customRules();
             shulkerPass();
             shulkerFuzz();
+            shulkerUnload();
+            unloadFuzz();
             backpack();
             hotbarSkipped();
             sortPlayerWithLocks();
@@ -313,6 +315,157 @@ public class ServerStressTest implements ModInitializer {
         }
         log("shulker fuzz ok (" + runs + " runs, shulker contents changed in " + changedInner + ")");
         check(changedInner > 20, "fuzz barely exercised the shulker pass: " + changedInner);
+    }
+
+    // ---- opt-in: fill/restock to inventory also empty the container's shulkers ----------------------------
+
+    private OpRequest unloadReq(Op op, int scope, long mask, List<Integer> ignored, boolean unload, boolean excl) {
+        return new OpRequest(menu.containerId, op.id, scope, SortOrder.RAW_ID.id, mask, ignored, List.of(), List.of(), List.of(), true, excl, false, unload);
+    }
+
+    private long invLoose(Item item) {
+        long n = 0;
+        for (int i = 0; i < 36; i++) if (player.getInventory().getItem(i).is(item)) n += player.getInventory().getItem(i).getCount();
+        return n;
+    }
+
+    private int invRowsUsed() {
+        int n = 0;
+        for (int i = 9; i < 36; i++) if (!player.getInventory().getItem(i).isEmpty()) n++;
+        return n;
+    }
+
+    /** Resets to: chest slot 0 = mixed shulker, slot 1 = full sand shulker; player has partial iron + cobble. */
+    private void unloadSetup(int id) {
+        chest = new SimpleContainer(54);
+        player.getInventory().clearContent();
+        menu = ChestMenu.sixRows(id, player.getInventory(), chest);
+        player.containerMenu = menu;
+        chest.setItem(0, redShulker(new ItemStack(Items.IRON_INGOT, 30), new ItemStack(Items.COBBLESTONE, 20), new ItemStack(Items.DIRT, 10), new ItemStack(Items.GOLD_INGOT, 5)));
+        ItemStack[] sand = new ItemStack[27];
+        java.util.Arrays.fill(sand, new ItemStack(Items.SAND, 64));
+        chest.setItem(1, shulker(sand));
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 60));
+        player.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, 60));
+        player.getInventory().setItem(11, new ItemStack(Items.SAND, 10));
+    }
+
+    private void shulkerUnload() {
+        // wire format round trip, including the new flag
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), player.level().registryAccess());
+        OpRequest sent = new OpRequest(7, Op.RESTOCK.id, 3, 2, 0xABCDL, List.of(1, 2), List.of("a"), List.of("b"), List.of("c"), true, false, true, true);
+        OpRequest.CODEC.encode(buf, sent);
+        check(OpRequest.CODEC.decode(buf).equals(sent), "OpRequest codec round trip");
+        // FILL: only partial stacks get topped up, nothing opens a new slot, the rest stays inside
+        unloadSetup(300);
+        Map<String, Long> b = deepCount();
+        TidyUp.handle(player, unloadReq(Op.STACK_FILL, 0, 0L, List.of(), true, true));
+        check(deepCount().equals(b), "unload fill not conserved");
+        check(inside(chest.getItem(0), Items.IRON_INGOT) == 26 && inside(chest.getItem(0), Items.COBBLESTONE) == 16, "fill should take exactly what fits: iron=" + inside(chest.getItem(0), Items.IRON_INGOT) + " cobble=" + inside(chest.getItem(0), Items.COBBLESTONE));
+        check(inside(chest.getItem(0), Items.DIRT) == 10 && inside(chest.getItem(0), Items.GOLD_INGOT) == 5, "fill touched items not in the inventory");
+        check(invLoose(Items.IRON_INGOT) == 64 && invLoose(Items.COBBLESTONE) == 64 && invRowsUsed() == 3, "fill opened slots or missed a top-up");
+        check(inside(chest.getItem(1), Items.SAND) == 27 * 64, "uniform shulker emptied while excluded");
+        check(ShulkerContentsBoxCount() == 2, "a shulker box moved");
+
+        // RESTOCK: partials first, then empty slots, only types the inventory has; uniform box excluded
+        unloadSetup(301);
+        b = deepCount();
+        TidyUp.handle(player, unloadReq(Op.RESTOCK, 0, 0L, List.of(), true, true));
+        check(deepCount().equals(b), "unload restock not conserved");
+        check(inside(chest.getItem(0), Items.IRON_INGOT) == 0 && inside(chest.getItem(0), Items.COBBLESTONE) == 0, "restock should empty iron and cobble");
+        check(inside(chest.getItem(0), Items.DIRT) == 10 && inside(chest.getItem(0), Items.GOLD_INGOT) == 5, "restock took types the inventory lacks");
+        check(invLoose(Items.IRON_INGOT) == 90 && invLoose(Items.COBBLESTONE) == 80, "restock totals wrong");
+        check(inside(chest.getItem(1), Items.SAND) == 27 * 64, "excluded uniform shulker was emptied");
+
+        // uniform shulker allowed: sand comes out, nothing is lost
+        unloadSetup(302);
+        b = deepCount();
+        TidyUp.handle(player, unloadReq(Op.RESTOCK, 0, 0L, List.of(), true, false));
+        check(deepCount().equals(b), "unload restock (uniform allowed) not conserved");
+        check(inside(chest.getItem(1), Items.SAND) < 27 * 64, "uniform shulker should be emptied when not excluded");
+
+        // flag off: the old rule, contents never leave
+        unloadSetup(303);
+        b = deepCount();
+        long ironIn = inside(chest.getItem(0), Items.IRON_INGOT);
+        TidyUp.handle(player, unloadReq(Op.RESTOCK, 0, 0L, List.of(), false, false));
+        check(deepCount().equals(b) && inside(chest.getItem(0), Items.IRON_INGOT) == ironIn && inside(chest.getItem(1), Items.SAND) == 27 * 64, "flag off still emptied a shulker");
+
+        // inventory -> container never empties the player's shulkers, flag or not
+        unloadSetup(304);
+        // a lime box: a plain one would match the chest's plain box and legitimately be restocked into it
+        ItemStack lime = new ItemStack(Items.DYED_SHULKER_BOX.lime());
+        lime.set(net.minecraft.core.component.DataComponents.CONTAINER, shulker(new ItemStack(Items.IRON_INGOT, 5)).get(net.minecraft.core.component.DataComponents.CONTAINER));
+        player.getInventory().setItem(12, lime);
+        chest.setItem(5, new ItemStack(Items.IRON_INGOT, 3));
+        TidyUp.handle(player, unloadReq(Op.RESTOCK, 1, 0L, List.of(), true, false));
+        check(inside(player.getInventory().getItem(12), Items.IRON_INGOT) == 5, "player shulker emptied by inventory->container");
+
+        // locked inventory slot is not topped up; ignored container slot is not read
+        unloadSetup(305);
+        TidyUp.handle(player, unloadReq(Op.STACK_FILL, 0, 1L << 9, List.of(), true, true));
+        check(inside(chest.getItem(0), Items.IRON_INGOT) == 30 && inside(chest.getItem(0), Items.COBBLESTONE) == 16, "locked slot handling wrong: iron=" + inside(chest.getItem(0), Items.IRON_INGOT));
+        unloadSetup(306);
+        TidyUp.handle(player, unloadReq(Op.STACK_FILL, 0, 0L, List.of(0), true, true));
+        check(inside(chest.getItem(0), Items.IRON_INGOT) == 30, "ignored shulker slot was emptied");
+
+        // no room at all: nothing moves, nothing is lost
+        unloadSetup(307);
+        for (int i = 9; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 64));
+        b = deepCount();
+        TidyUp.handle(player, unloadReq(Op.RESTOCK, 0, 0L, List.of(), true, true));
+        check(deepCount().equals(b) && inside(chest.getItem(0), Items.IRON_INGOT) == 30, "full inventory: something moved or was lost");
+        log("shulker unload ok");
+    }
+
+    private int ShulkerContentsBoxCount() {
+        int n = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(chest.getItem(i))) n++;
+        return n;
+    }
+
+    /** Unload on, random ops/scopes: totals always conserved; shulker contents only shrink for container-side fill/restock. */
+    private void unloadFuzz() {
+        Random rnd = new Random(77);
+        Op[] ops = Op.values();
+        int runs = 400, shrunk = 0;
+        for (int n = 0; n < runs && !failed; n++) {
+            chest = new SimpleContainer(54);
+            player.getInventory().clearContent();
+            menu = ChestMenu.sixRows(400 + n, player.getInventory(), chest);
+            player.containerMenu = menu;
+            for (int i = 0; i < 54; i++) {
+                int r = rnd.nextInt(10);
+                if (r < 3) chest.setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(20)));
+                else if (r < 6) chest.setItem(i, randomBox(rnd));
+            }
+            for (int i = 0; i < 36; i++) {
+                int r = rnd.nextInt(10);
+                if (r < 4) player.getInventory().setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(60)));
+                else if (r == 4) player.getInventory().setItem(i, randomBox(rnd));
+            }
+            Map<String, Long> before = deepCount();
+            long innerBefore = innerItems();
+            Op op = ops[rnd.nextInt(ops.length)];
+            int scope = rnd.nextInt(4);
+            boolean excl = rnd.nextBoolean();
+            TidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
+                    rnd.nextLong() & 0xFFFFL, List.of(), List.of(), List.of(), List.of(), rnd.nextBoolean(), excl, rnd.nextBoolean(), true));
+            String tag = "run " + n + " op=" + op + " scope=" + scope + " excl=" + excl;
+            check(deepCount().equals(before), "unload fuzz not conserved: " + tag);
+            boolean mayShrink = (op == Op.STACK_FILL || op == Op.RESTOCK) && (scope == 0 || scope == 3);
+            check(mayShrink || innerItems() >= innerBefore, "a shulker was emptied by " + tag);
+            if (innerItems() < innerBefore) shrunk++;
+            for (int i = 0; i < 54; i++) checkBox(chest.getItem(i), tag);
+            for (int i = 0; i < 36; i++) {
+                checkBox(player.getInventory().getItem(i), tag);
+                ItemStack st = player.getInventory().getItem(i);
+                check(st.getCount() <= st.getMaxStackSize(), "stack over max: " + tag);
+            }
+        }
+        log("unload fuzz ok (" + runs + " runs, shulker contents shrank in " + shrunk + ")");
+        check(shrunk > 15, "unload fuzz barely exercised unloading: " + shrunk);
     }
 
     private long innerItems() {

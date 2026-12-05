@@ -58,8 +58,8 @@ public final class SortService {
             }
             moved = extracted + switch (op) {
                 case SORT -> sort(player, src, req);
-                case STACK_FILL -> move(player, src, dst, true, false);
-                case RESTOCK -> move(player, src, dst, false, true);
+                case STACK_FILL -> move(player, src, dst, true, false) + unload(player, req, src, dst, true, false);
+                case RESTOCK -> move(player, src, dst, false, true) + unload(player, req, src, dst, false, true);
                 case TRANSFER -> move(player, src, dst, false, false);
                 case TO_SHULKERS -> 0;
             };
@@ -165,6 +165,12 @@ public final class SortService {
         return moved;
     }
 
+    /** Opt-in exception to "shulkers are never emptied": fill/restock from the container side also pull from its shulkers. */
+    private static int unload(ServerPlayer player, OpRequest req, List<Slot> src, List<Slot> dst, boolean fillOnly, boolean matchOnly) {
+        if (!req.unloadShulkers() || !SlotScope.containerSide(req.scope())) return 0;
+        return ShulkerPass.unload(player, src, dst, fillOnly, matchOnly, req.shulkerExcludeUniform());
+    }
+
     /** Tops up partial stacks of the same item in {@code dst} with {@code rest}. */
     static void topUp(ItemStack rest, List<Slot> dst) {
         for (Slot to : dst) {
@@ -190,7 +196,7 @@ public final class SortService {
         }
     }
 
-    private static boolean containsType(List<Slot> slots, ItemStack st) {
+    static boolean containsType(List<Slot> slots, ItemStack st) {
         for (Slot s : slots) if (!s.getItem().isEmpty() && s.getItem().getItem() == st.getItem()) return true;
         return false;
     }

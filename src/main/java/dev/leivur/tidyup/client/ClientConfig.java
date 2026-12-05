@@ -32,6 +32,8 @@ public final class ClientConfig {
     public boolean sortInsideShulkers = true;
     /** ...but leave shulkers completely filled with one single item alone. */
     public boolean shulkerExcludeUniform = true;
+    /** Opt-in exception: fill/restock to inventory also take items out of the container's shulkers (only what fits). */
+    public boolean unloadShulkers = false;
     /** Tint the whole locked slot red; off = only the small corner mark (config file only). */
     public boolean lockTintSlot = false;
     public boolean showButtons = true;
