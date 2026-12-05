@@ -2,13 +2,21 @@ package dev.leivur.tidyup.client;
 
 /** Pure maths for the lock mark (a filled circle in the slot's top-right corner) so it can be unit tested. */
 public final class LockMark {
-    public static final int RADIUS = 3;
+    public static final int DEFAULT_RADIUS = 3, MAX_RADIUS = 8;
 
     private LockMark() {}
 
     /** Half the width of the circle's row at {@code dy} rows from its centre (the row is {@code 2*w+1} wide). */
     public static int halfWidth(int dy) {
-        return (int) Math.round(Math.sqrt(RADIUS * RADIUS + 0.5 - (double) dy * dy));
+        return halfWidth(dy, DEFAULT_RADIUS);
+    }
+
+    public static int halfWidth(int dy, int radius) {
+        return (int) Math.round(Math.sqrt(radius * radius + 0.5 - (double) dy * dy));
+    }
+
+    public static int clampRadius(int r) {
+        return Math.max(1, Math.min(MAX_RADIUS, r));
     }
 
     /** "#RRGGBB" / "RRGGBB" to 0xRRGGBB; null when it is not a colour. */

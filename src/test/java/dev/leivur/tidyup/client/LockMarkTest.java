@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class LockMarkTest {
     @Test
     void circleIsSymmetricAndRound() {
-        for (int dy = 0; dy <= LockMark.RADIUS; dy++) assertEquals(LockMark.halfWidth(dy), LockMark.halfWidth(-dy));
+        for (int dy = 0; dy <= LockMark.DEFAULT_RADIUS; dy++) assertEquals(LockMark.halfWidth(dy), LockMark.halfWidth(-dy));
         assertEquals(3, LockMark.halfWidth(0));
         assertTrue(LockMark.halfWidth(3) < LockMark.halfWidth(0));
         assertTrue(LockMark.halfWidth(3) >= 1);
@@ -29,5 +29,13 @@ class LockMarkTest {
         assertEquals(0x80, LockMark.argb("#112233", 50) >>> 24);
         assertEquals(0xFF, LockMark.argb("#112233", 500) >>> 24);
         assertEquals(0xD03030, LockMark.argb("bad", 100) & 0xFFFFFF);
+    }
+
+    @Test
+    void radiusIsClampedAndScales() {
+        assertEquals(1, LockMark.clampRadius(-5));
+        assertEquals(LockMark.MAX_RADIUS, LockMark.clampRadius(99));
+        assertEquals(6, LockMark.halfWidth(0, 6));
+        assertTrue(LockMark.halfWidth(0, 6) > LockMark.halfWidth(0, 2));
     }
 }

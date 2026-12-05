@@ -41,6 +41,8 @@ public final class ClientConfig {
     /** Colour (#RRGGBB) and opacity (0-100 %) of the lock mark, a filled circle in the slot's top-right corner. */
     public String lockMarkColor = "#D03030";
     public int lockMarkOpacity = 100;
+    /** Radius of the lock mark circle in pixels (1-8). */
+    public int lockMarkRadius = LockMark.DEFAULT_RADIUS;
     /** Extra pixel shift of the strip, on top of the corner. */
     public int buttonOffsetX = 0;
     public int buttonOffsetY = 0;
@@ -88,6 +90,7 @@ public final class ClientConfig {
                     if (c.buttonCorner == null) c.buttonCorner = ButtonCorner.BOTTOM_RIGHT;
                     if (LockMark.parseColor(c.lockMarkColor) == null) c.lockMarkColor = "#D03030";
                     c.lockMarkOpacity = Math.max(0, Math.min(100, c.lockMarkOpacity));
+                    c.lockMarkRadius = LockMark.clampRadius(c.lockMarkRadius);
                     current = c;
                 }
             } else {

@@ -129,5 +129,7 @@
   "tidyup.op.to_shulkers": "Inventario a shulkers",
   "tidyup.corner.grid": "Grilla del contenedor (arriba a la izquierda)",
   "tidyup.ui.lock_mark_color": "Color de la marca de bloqueo (#RRGGBB)",
-  "tidyup.ui.lock_mark_opacity": "Opacidad de la marca de bloqueo (%)"
+  "tidyup.ui.lock_mark_opacity": "Opacidad de la marca de bloqueo (%)",
+  "tidyup.ui.lock_mark_size": "Tamaño de la marca de bloqueo (radio, px)",
+  "tidyup.screen_button.sort_top": "TidyUp: ordenar mochila (arriba)"
 }

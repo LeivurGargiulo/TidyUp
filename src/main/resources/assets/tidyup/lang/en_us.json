@@ -129,5 +129,7 @@
   "tidyup.op.to_shulkers": "Inventory to shulkers",
   "tidyup.corner.grid": "Container grid (top-left)",
   "tidyup.ui.lock_mark_color": "Lock mark colour (#RRGGBB)",
-  "tidyup.ui.lock_mark_opacity": "Lock mark opacity (%)"
+  "tidyup.ui.lock_mark_opacity": "Lock mark opacity (%)",
+  "tidyup.ui.lock_mark_size": "Lock mark size (radius, px)",
+  "tidyup.screen_button.sort_top": "TidyUp: sort backpack (top)"
 }

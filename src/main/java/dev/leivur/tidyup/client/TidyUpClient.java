@@ -92,9 +92,20 @@ public class TidyUpClient implements ClientModInitializer {
             if (ClientConfig.get().showButtons) addButtons(mc, acs);
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
                 if (!ClientConfig.get().middleClickSort || event.button() != InputConstants.MOUSE_BUTTON_MIDDLE) return true;
-                Slot hovered = ((AbstractContainerScreenAccessor) acs).tidyup$hoveredSlot();
-                if (hovered == null) return true;
-                perform(mc, acs, Op.SORT, sideOf(mc, hovered), orderFor(event.modifiers() & 1, event.modifiers() & 2, event.modifiers() & 4));
+                AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) acs;
+                Slot hovered = win.tidyup$hoveredSlot();
+                int side;
+                if (hovered != null && !hovered.isFake() && hovered.isActive()) {
+                    side = sideOf(mc, hovered);
+                } else {
+                    // not over a slot: anywhere inside the window sorts the container (or, without one, the inventory)
+                    double mx = event.x(), my = event.y();
+                    boolean inside = mx >= win.tidyup$leftPos() && mx <= win.tidyup$leftPos() + win.tidyup$imageWidth()
+                            && my >= win.tidyup$topPos() && my <= win.tidyup$topPos() + win.tidyup$imageHeight();
+                    if (!inside) return true;
+                    side = hasContainer(mc, acs.getMenu()) ? containerScope() : playerScope();
+                }
+                perform(mc, acs, Op.SORT, side, orderFor(event.modifiers() & 1, event.modifiers() & 2, event.modifiers() & 4));
                 return false;
             });
         });
@@ -131,9 +142,10 @@ public class TidyUpClient implements ClientModInitializer {
                 if (slot.hasItem()) {
                     if (cc.lockTintSlot) g.fill(x, y, x + 16, y + 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 5) & 0xFF) << 24));
                     // corner mark: a filled circle
-                    int cx = x + 12, cy = y + 3;
-                    for (int dy = -LockMark.RADIUS; dy <= LockMark.RADIUS; dy++) {
-                        int w = LockMark.halfWidth(dy);
+                    int rad = LockMark.clampRadius(cc.lockMarkRadius);
+                    int cx = x + 16 - rad, cy = y + rad; // inside the slot's top-right corner
+                    for (int dy = -rad; dy <= rad; dy++) {
+                        int w = LockMark.halfWidth(dy, rad);
                         g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, mark);
                     }
                 } else {
@@ -228,6 +240,19 @@ public class TidyUpClient implements ClientModInitializer {
         MenuPolicy pol = policy(screen.getMenu());
         if (hasContainer) {
             addContainerGrid(mc, screen, pol);
+            if (dev.leivur.tidyup.compat.BackpackCompat.isBackpackMenu(screen.getMenu()) && pol.buttonShown(Op.SORT)) {
+                // the backpack window is tall and its strip can sit far from the storage: a sort button on the window's top edge
+                Button top = Button.builder(Component.literal("S"), btn -> perform(mc, screen, Op.SORT, containerScope(), currentOrder(mc)))
+                        .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip("tidyup.button.sort", Op.SORT)).build();
+                UiBridge.addButton(screen, "tidyup:sort_top", "tidyup.screen_button.sort_top", top, () -> {
+                    AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
+                    ClientConfig c = ClientConfig.get();
+                    int sw = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+                    int x = Math.max(0, Math.min(win.tidyup$leftPos() + win.tidyup$imageWidth() - ButtonLayout.WIDTH, sw - ButtonLayout.WIDTH));
+                    int y = Math.max(0, win.tidyup$topPos() - ButtonLayout.HEIGHT - 2);
+                    return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};
+                });
+            }
             return;
         }
         List<Op> ops = new ArrayList<>();
@@ -333,14 +358,19 @@ public class TidyUpClient implements ClientModInitializer {
             ClientConfig.ButtonCorner corner = c.buttonCorner == ClientConfig.ButtonCorner.GRID ? ClientConfig.ButtonCorner.BOTTOM_RIGHT : c.buttonCorner;
             boolean isRight = corner == ClientConfig.ButtonCorner.TOP_RIGHT || corner == ClientConfig.ButtonCorner.BOTTOM_RIGHT;
             boolean isBottom = corner == ClientConfig.ButtonCorner.BOTTOM_RIGHT || corner == ClientConfig.ButtonCorner.BOTTOM_LEFT;
+            int sw = Minecraft.getInstance().getWindow().getGuiScaledWidth(), sh = Minecraft.getInstance().getWindow().getGuiScaledHeight();
             int x, y;
             if (c.buttonsHorizontal) {
-                // row just outside the top/bottom edge, flush with the chosen side
-                x = isRight ? right - (count - index) * step + 2 : left + index * step;
-                y = isBottom ? bottom + 2 : top - bh - 2;
+                // row just outside the top/bottom edge, flush with the chosen side; the whole row stays on screen
+                int startX = isRight ? right - count * step + 2 : left;
+                startX = Math.max(0, Math.min(startX, sw - count * step));
+                x = startX + index * step;
+                y = Math.max(0, Math.min(isBottom ? bottom + 2 : top - bh - 2, sh - bh));
             } else {
-                x = isRight ? right + 2 : left - bw - 2;
-                y = isBottom ? bottom - (count - index) * step + 2 : top + index * step;
+                int startY = isBottom ? bottom - count * step + 2 : top;
+                startY = Math.max(0, Math.min(startY, sh - count * step));
+                y = startY + index * step;
+                x = Math.max(0, Math.min(isRight ? right + 2 : left - bw - 2, sw - bw));
             }
             return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};
         };

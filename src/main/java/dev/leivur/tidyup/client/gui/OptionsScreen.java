@@ -49,9 +49,6 @@ public final class OptionsScreen {
                         v -> Component.translatable("tidyup.corner." + v.name().toLowerCase()))
                 .integer(I18n.get("tidyup.ui.button_offset_x"), () -> c.buttonOffsetX, v -> c.buttonOffsetX = v, 0, -200, 200)
                 .integer(I18n.get("tidyup.ui.button_offset_y"), () -> c.buttonOffsetY, v -> c.buttonOffsetY = v, 0, -200, 200)
-                .text(I18n.get("tidyup.ui.lock_mark_color"), () -> c.lockMarkColor,
-                        v -> c.lockMarkColor = LockMark.parseColor(v) == null ? c.lockMarkColor : (v.trim().startsWith("#") ? v.trim() : "#" + v.trim()), "#D03030", 9)
-                .integer(I18n.get("tidyup.ui.lock_mark_opacity"), () -> c.lockMarkOpacity, v -> c.lockMarkOpacity = v, 100, 0, 100)
                 .toggle(I18n.get("tidyup.ui.replace_traveler_s_backpack_sorting"), () -> c.replaceBackpackSort, v -> c.replaceBackpackSort = v, true)
                 .tooltip(I18n.get("tidyup.ui.hides_the_backpack_s_own_sort_buttons_ti"))
                 .action(I18n.get("tidyup.ui.menu_policies"), () -> mc.setScreenAndShow(PoliciesScreen.create(self[0])))
@@ -61,6 +58,10 @@ public final class OptionsScreen {
                 .integer(I18n.get("tidyup.ui.packets_per_tick"), () -> c.packetsPerTick, v -> c.packetsPerTick = v, 6, 1, 200)
                 .integer(I18n.get("tidyup.ui.auto_sort_delay_ticks"), () -> c.autoOpDelay, v -> c.autoOpDelay = v, 2, 1, 20)
                 .section(I18n.get("tidyup.ui.locks"))
+                .text(I18n.get("tidyup.ui.lock_mark_color"), () -> c.lockMarkColor,
+                        v -> c.lockMarkColor = LockMark.parseColor(v) == null ? c.lockMarkColor : (v.trim().startsWith("#") ? v.trim() : "#" + v.trim()), "#D03030", 9)
+                .integer(I18n.get("tidyup.ui.lock_mark_opacity"), () -> c.lockMarkOpacity, v -> c.lockMarkOpacity = v, 100, 0, 100)
+                .integer(I18n.get("tidyup.ui.lock_mark_size"), () -> c.lockMarkRadius, v -> c.lockMarkRadius = LockMark.clampRadius(v), LockMark.DEFAULT_RADIUS, 1, LockMark.MAX_RADIUS)
                 .action(I18n.get("tidyup.ui.clear_all_locks_in_this_world"), () -> ConfirmDialog.open(self[0], I18n.get("tidyup.ui.clear_locks"),
                         I18n.get("tidyup.ui.unlock_every_slot_in_this_world_server"), I18n.get("tidyup.ui.clear"), true, LockStore::clear));
         self[0] = b.build(parent);
