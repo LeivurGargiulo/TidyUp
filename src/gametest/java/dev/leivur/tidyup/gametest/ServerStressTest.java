@@ -54,6 +54,9 @@ public class ServerStressTest implements ModInitializer {
             shulkerPass();
             shulkerFuzz();
             shulkerUnload();
+            toContainerOps();
+            componentItems();
+            shulkerChestTransfer();
             unloadFuzz();
             backpack();
             hotbarSkipped();
@@ -299,7 +302,8 @@ public class ServerStressTest implements ModInitializer {
             boolean extract = rnd.nextBoolean(), excl = rnd.nextBoolean();
             OpRequest r = new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
                     rnd.nextLong() & 0xFFFFL, List.of(), List.of(), List.of(), List.of(), extract, excl, rnd.nextBoolean());
-            TidyUp.handle(player, r);
+            var res = TidyUp.handle(player, r);
+            check(res.status() != dev.leivur.tidyup.server.SortService.FAILED, "op rolled back (FAILED): run " + n + " op=" + op + " scope=" + scope + " extract=" + extract);
             String tag = "run " + n + " op=" + op + " scope=" + scope + " extract=" + extract + " excl=" + excl;
             check(deepCount().equals(before), "shulker fuzz not conserved: " + tag);
             check(innerItems() >= innerBefore, "a shulker was emptied: " + tag);
@@ -419,6 +423,97 @@ public class ServerStressTest implements ModInitializer {
         log("shulker unload ok");
     }
 
+    /** Inventory -> container restock/transfer, with the flags the client really sends, checked item by item. */
+    private void toContainerOps() {
+        for (boolean flags : new boolean[]{false, true}) for (int scope : new int[]{1, 2}) for (Op op : new Op[]{Op.RESTOCK, Op.TRANSFER, Op.STACK_FILL}) {
+            chest = new SimpleContainer(54);
+            player.getInventory().clearContent();
+            menu = ChestMenu.sixRows(600 + scope * 10 + op.id, player.getInventory(), chest);
+            player.containerMenu = menu;
+            chest.setItem(0, new ItemStack(Items.COBBLESTONE, 10));
+            chest.setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+            player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 30));
+            player.getInventory().setItem(10, new ItemStack(Items.DIRT, 5));
+            player.getInventory().setItem(20, new ItemStack(Items.IRON_INGOT, 3));
+            Map<String, Long> b = deepCount();
+            var res = TidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), flags, flags, flags, false));
+            String tag = op + " scope=" + scope + " flags=" + flags + " status=" + res.status() + " moved=" + res.moved();
+            check(deepCount().equals(b), "to-container not conserved: " + tag);
+            long cobbleInChest = loose(Items.COBBLESTONE), dirtInChest = loose(Items.DIRT), ironInChest = loose(Items.IRON_INGOT);
+            boolean ok = switch (op) {
+                case STACK_FILL -> cobbleInChest == 40 && dirtInChest == 0 && ironInChest == 64;           // only partial stacks; iron is full
+                case RESTOCK -> cobbleInChest == 40 && dirtInChest == 0 && ironInChest == 67;
+                default -> cobbleInChest == 40 && dirtInChest == 5 && ironInChest == 67;
+            };
+            check(ok, "to-container wrong result: " + tag + " cobble=" + cobbleInChest + " dirt=" + dirtInChest + " iron=" + ironInChest);
+        }
+        log("to-container ops ok");
+    }
+
+    /** Chests full of shulkers: inventory -> container transfer must move something whenever there is room. */
+    private void shulkerChestTransfer() {
+        Random rnd = new Random(5);
+        int nothing = 0, restockNothing = 0, restockRuns = 0;
+        for (int n = 0; n < 300 && !failed; n++) {
+            chest = new SimpleContainer(54);
+            player.getInventory().clearContent();
+            menu = ChestMenu.sixRows(900 + n, player.getInventory(), chest);
+            player.containerMenu = menu;
+            for (int i = 0; i < 54; i++) {
+                int r = rnd.nextInt(10);
+                if (r < 3) chest.setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(60)));
+                else if (r < 7) chest.setItem(i, randomBox(rnd));
+            }
+            for (int i = 9; i < 36; i++) if (rnd.nextInt(3) == 0) player.getInventory().setItem(i, new ItemStack(FUZZ[rnd.nextInt(FUZZ.length)], 1 + rnd.nextInt(60)));
+            boolean room = false, items = false;
+            for (int i = 0; i < 54; i++) room |= chest.getItem(i).isEmpty();
+            for (int i = 9; i < 36; i++) items |= !player.getInventory().getItem(i).isEmpty();
+            Op op = rnd.nextBoolean() ? Op.TRANSFER : Op.RESTOCK;
+            var res = TidyUp.handle(player, new OpRequest(menu.containerId, op.id, 1, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), true, true, true, false));
+            if (op == Op.TRANSFER && room && items && res.status() != SortService.OK) { nothing++; log("transfer with room did nothing: run " + n + " status=" + res.status()); }
+        }
+        check(nothing == 0, "transfer did nothing with free room in " + nothing + " runs");
+        log("shulker chest transfer ok");
+    }
+
+    /** Items with components (damage, names, enchants, potions) going into / around shulkers. */
+    private void componentItems() {
+        List<ItemStack> samples = new java.util.ArrayList<>();
+        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        pick.setDamageValue(100);
+        pick.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named"));
+        samples.add(pick);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(3);
+        samples.add(sword);
+        ItemStack bread = new ItemStack(Items.BREAD, 5);
+        bread.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Renamed bread"));
+        samples.add(bread);
+        samples.add(new ItemStack(Items.POTION, 1));
+        samples.add(new ItemStack(Items.BUNDLE));
+        samples.add(new ItemStack(Items.WRITTEN_BOOK));
+        int bad = 0;
+        for (ItemStack sample : samples) for (Op op : new Op[]{Op.RESTOCK, Op.TRANSFER, Op.STACK_FILL, Op.TO_SHULKERS, Op.SORT}) {
+            chest = new SimpleContainer(54);
+            player.getInventory().clearContent();
+            menu = ChestMenu.sixRows(1200 + bad, player.getInventory(), chest);
+            player.containerMenu = menu;
+            chest.setItem(0, redShulker(sample.copy(), new ItemStack(Items.DIRT, 5)));
+            chest.setItem(1, sample.copy());
+            player.getInventory().setItem(9, sample.copy());
+            player.getInventory().setItem(10, new ItemStack(Items.DIRT, 3));
+            Map<String, Long> b = deepCount();
+            for (int scope : new int[]{0, 1}) {
+                var res = TidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), true, true, true, true));
+                check(res.status() != SortService.FAILED && res.status() != SortService.REFUSED,
+                        "component item op failed: " + sample.getItem() + " " + op + " scope=" + scope + " status=" + res.status());
+                check(deepCount().equals(b), "component item not conserved: " + sample.getItem() + " " + op);
+            }
+            bad++;
+        }
+        log("component items ok");
+    }
+
     private int ShulkerContentsBoxCount() {
         int n = 0;
         for (int i = 0; i < chest.getContainerSize(); i++) if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(chest.getItem(i))) n++;
@@ -450,8 +545,9 @@ public class ServerStressTest implements ModInitializer {
             Op op = ops[rnd.nextInt(ops.length)];
             int scope = rnd.nextInt(4);
             boolean excl = rnd.nextBoolean();
-            TidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
+            var res = TidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
                     rnd.nextLong() & 0xFFFFL, List.of(), List.of(), List.of(), List.of(), rnd.nextBoolean(), excl, rnd.nextBoolean(), true));
+            check(res.status() != dev.leivur.tidyup.server.SortService.FAILED, "op rolled back (FAILED): run " + n + " op=" + op + " scope=" + scope);
             String tag = "run " + n + " op=" + op + " scope=" + scope + " excl=" + excl;
             check(deepCount().equals(before), "unload fuzz not conserved: " + tag);
             boolean mayShrink = (op == Op.STACK_FILL || op == Op.RESTOCK) && (scope == 0 || scope == 3);
