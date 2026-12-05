@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.6
+- Fix: hold C + left-click did not lock slots (it checked the left-arrow key instead of the left mouse button, so the click just picked up the item). Client-only
+
 ## 0.1.5
 - Fix: the keybinding category showed the raw key `key.category.tidyup.main` in Controls; the lang key was misnamed (`key.categories...`). Client-only, compatible with 0.1.4 servers
 

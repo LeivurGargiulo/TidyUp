@@ -103,7 +103,7 @@ public class TidyUpClient implements ClientModInitializer {
     /** Hold the lock key and left-click one of your slots to lock/unlock it; locked slots get a red overlay. */
     private static void addLockSupport(Minecraft mc, AbstractContainerScreen<?> acs) {
         ScreenMouseEvents.allowMouseClick(acs).register((s, event) -> {
-            if (!event.isLeft() || !LockGuard.down(LockGuard.lockKey)) return true;
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !LockGuard.down(LockGuard.lockKey)) return true;
             Slot hovered = ((AbstractContainerScreenAccessor) acs).tidyup$hoveredSlot();
             if (hovered == null) return true;
             if (hovered.container != mc.player.getInventory()) {
