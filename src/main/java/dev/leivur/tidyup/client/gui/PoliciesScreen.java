@@ -1,5 +1,6 @@
 package dev.leivur.tidyup.client.gui;
 
+import net.minecraft.client.resources.language.I18n;
 import dev.leivur.tidyup.client.ClientConfig;
 import dev.leivur.tidyup.logic.MenuPolicy;
 import dev.leivur.ui.dialog.TextPrompt;
@@ -23,14 +24,14 @@ final class PoliciesScreen {
                 .title(s -> Component.literal(s.substring(s.lastIndexOf('.') + 1)))
                 .subtitle(s -> Component.literal(summary(ClientConfig.get().policies.get(s)) + "  " + s))
                 .emptyText(Component.translatable("tidyup.policies.empty"))
-                .action(ListView.RowAction.<String>of("Edit", 34, s ->
+                .action(ListView.RowAction.<String>of(I18n.get("tidyup.ui.edit"), 34, s ->
                         mc.setScreenAndShow(PolicyScreen.create(self[0], s, Component.literal(s)))))
                 .action(ListView.RowAction.<String>of("✕", 22, s -> {
                     ClientConfig.get().policies.remove(s);
                     ClientConfig.save();
                     reopen.run();
                 }))
-                .extra(Component.translatable("tidyup.policies.add"), () -> TextPrompt.open(self[0], "Menu class name", "", v -> {
+                .extra(Component.translatable("tidyup.policies.add"), () -> TextPrompt.open(self[0], I18n.get("tidyup.ui.menu_class_name"), "", v -> {
                     if (!v.isBlank()) {
                         ClientConfig.get().policies.computeIfAbsent(v.trim(), k -> new MenuPolicy());
                         ClientConfig.save();
@@ -43,7 +44,7 @@ final class PoliciesScreen {
 
     private static String summary(MenuPolicy p) {
         if (p == null) return "";
-        if (p.isBlocked()) return "[blocked]";
-        return "[" + (p.autoSort ? "auto-sort, " : "") + p.ignoredSlots.size() + " ignored]";
+        if (p.isBlocked()) return I18n.get("tidyup.ui.blocked");
+        return "[" + (p.autoSort ? I18n.get("tidyup.ui.summary_auto") : "") + p.ignoredSlots.size() + I18n.get("tidyup.ui.summary_ignored");
     }
 }

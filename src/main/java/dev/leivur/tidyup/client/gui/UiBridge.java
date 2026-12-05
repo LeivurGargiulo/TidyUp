@@ -1,5 +1,6 @@
 package dev.leivur.tidyup.client.gui;
 
+import net.minecraft.client.resources.language.I18n;
 import dev.leivur.tidyup.logic.Op;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -41,7 +42,7 @@ public final class UiBridge {
 
     /**
      * Adds a button to a vanilla screen. With LeivurUI the player can hide or drag it (Mod Menu, LeivurUI,
-     * "Screen buttons"); without it the button just sits at its default spot, asked every frame.
+     * I18n.get("tidyup.ui.screen_buttons")); without it the button just sits at its default spot, asked every frame.
      */
     public static void addButton(Screen screen, String id, String nameKey, net.minecraft.client.gui.components.AbstractWidget button,
                                  java.util.function.Supplier<int[]> defaultPos) {

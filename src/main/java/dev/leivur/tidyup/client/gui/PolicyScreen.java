@@ -1,5 +1,6 @@
 package dev.leivur.tidyup.client.gui;
 
+import net.minecraft.client.resources.language.I18n;
 import dev.leivur.tidyup.client.ClientConfig;
 import dev.leivur.tidyup.logic.MenuPolicy;
 import dev.leivur.tidyup.logic.Op;
@@ -17,19 +18,19 @@ final class PolicyScreen {
         MenuPolicy p = ClientConfig.get().policies.computeIfAbsent(menuClass, k -> new MenuPolicy());
         List<MenuPolicy.Mode> modes = List.of(MenuPolicy.Mode.values());
         ConfigBuilder b = ConfigBuilder.create(Component.translatable("tidyup.policy.title", title)).onSave(ClientConfig::save)
-                .section("Operations");
+                .section(I18n.get("tidyup.ui.operations"));
         for (Op op : Op.values()) {
             b.choice(Component.translatable("tidyup.op." + op.name().toLowerCase()), modes, () -> p.of(op), m -> p.set(op, m),
                     MenuPolicy.Mode.KEYBIND_BUTTON, m -> Component.translatable("tidyup.mode." + m.name().toLowerCase()));
         }
-        b.section("Behavior")
-                .toggle("Sort when opened", () -> p.autoSort, v -> p.autoSort = v, false)
-                .tooltip("Sorts the container side right after the menu opens")
-                .text("Ignored slots", () -> join(p.ignoredSlots), v -> p.ignoredSlots = parse(v), "", 200)
-                .tooltip("Menu slot numbers, comma separated. Or hold the lock key and click a container slot to toggle it.")
-                .section("Menu")
-                .text("Menu class", () -> menuClass, v -> {}, menuClass, 300)
-                .action("Forget this menu (use defaults)", () -> {
+        b.section(I18n.get("tidyup.ui.behavior"))
+                .toggle(I18n.get("tidyup.ui.sort_when_opened"), () -> p.autoSort, v -> p.autoSort = v, false)
+                .tooltip(I18n.get("tidyup.ui.sorts_the_container_side_right_after_the"))
+                .text(I18n.get("tidyup.ui.ignored_slots"), () -> join(p.ignoredSlots), v -> p.ignoredSlots = parse(v), "", 200)
+                .tooltip(I18n.get("tidyup.ui.menu_slot_numbers_comma_separated_or_hol"))
+                .section(I18n.get("tidyup.ui.menu"))
+                .text(I18n.get("tidyup.ui.menu_class"), () -> menuClass, v -> {}, menuClass, 300)
+                .action(I18n.get("tidyup.ui.forget_this_menu_use_defaults"), () -> {
                     ClientConfig.get().policies.remove(menuClass);
                     ClientConfig.save();
                 });

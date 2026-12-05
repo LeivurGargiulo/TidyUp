@@ -1,5 +1,6 @@
 package dev.leivur.tidyup.client.gui;
 
+import net.minecraft.client.resources.language.I18n;
 import dev.leivur.tidyup.logic.Rule;
 import dev.leivur.ui.dialog.ItemPicker;
 import dev.leivur.ui.dialog.TextPrompt;
@@ -32,9 +33,9 @@ final class StringListScreen {
         Runnable addItem = () -> mc.setScreenAndShow(new ItemPicker(self[0], id -> add(data, rules ? "item:" + id : id, save, reopen)));
         b.extra(Component.translatable("tidyup.add_item"), addItem);
         if (rules) {
-            b.extra(Component.translatable("tidyup.add_tag"), () -> TextPrompt.open(self[0], "Tag (e.g. minecraft:logs)", "",
+            b.extra(Component.translatable("tidyup.add_tag"), () -> TextPrompt.open(self[0], I18n.get("tidyup.ui.tag_e_g_minecraft_logs"), "",
                     v -> add(data, "tag:" + v, save, reopen)));
-            b.extra(Component.translatable("tidyup.add_mod"), () -> TextPrompt.open(self[0], "Mod id (e.g. create)", "",
+            b.extra(Component.translatable("tidyup.add_mod"), () -> TextPrompt.open(self[0], I18n.get("tidyup.ui.mod_id_e_g_create"), "",
                     v -> add(data, "mod:" + v, save, reopen)));
         }
         self[0] = b.build(parent);
