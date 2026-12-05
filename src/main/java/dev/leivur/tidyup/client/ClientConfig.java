@@ -46,6 +46,9 @@ public final class ClientConfig {
     /** Extra pixel shift of the strip, on top of the corner. */
     public int buttonOffsetX = 0;
     public int buttonOffsetY = 0;
+    /** Added to the offset above while a Traveler's Backpack window is open (move the buttons off its addon toggles). */
+    public int backpackButtonOffsetX = 0;
+    public int backpackButtonOffsetY = 0;
 
     /** GRID: with a container open, a grid at the container's top-left; in the plain inventory it acts like BOTTOM_RIGHT. */
     public enum ButtonCorner { GRID, TOP_RIGHT, BOTTOM_RIGHT, TOP_LEFT, BOTTOM_LEFT }

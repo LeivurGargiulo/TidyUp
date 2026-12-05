@@ -131,5 +131,8 @@
   "tidyup.ui.lock_mark_color": "Color de la marca de bloqueo (#RRGGBB)",
   "tidyup.ui.lock_mark_opacity": "Opacidad de la marca de bloqueo (%)",
   "tidyup.ui.lock_mark_size": "Tamaño de la marca de bloqueo (radio, px)",
-  "tidyup.screen_button.sort_top": "TidyUp: ordenar mochila (arriba)"
+  "tidyup.screen_button.sort_top": "TidyUp: ordenar mochila (arriba)",
+  "tidyup.ui.backpack_offset_x": "Mochila: desplazamiento extra X",
+  "tidyup.ui.backpack_offset_y": "Mochila: desplazamiento extra Y",
+  "tidyup.ui.backpack_offset_tip": "Se suma al desplazamiento de los botones solo con una mochila abierta. X positivo los mueve a la derecha, por ejemplo para pasar los toggles de los addons de la mochila."
 }

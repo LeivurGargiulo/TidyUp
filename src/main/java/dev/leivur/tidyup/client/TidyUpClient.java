@@ -250,7 +250,7 @@ public class TidyUpClient implements ClientModInitializer {
                     int sw = Minecraft.getInstance().getWindow().getGuiScaledWidth();
                     int x = Math.max(0, Math.min(win.tidyup$leftPos() + win.tidyup$imageWidth() - ButtonLayout.WIDTH, sw - ButtonLayout.WIDTH));
                     int y = Math.max(0, win.tidyup$topPos() - ButtonLayout.HEIGHT - 2);
-                    return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};
+                    return new int[]{x + offX(screen, c), y + offY(screen, c)};
                 });
             }
             return;
@@ -316,12 +316,25 @@ public class TidyUpClient implements ClientModInitializer {
         return false;
     }
 
+    /** Extra shift of the buttons; backpack windows have their own on top (their addon toggles sit in the corner). */
+    private static int offX(Screen screen, ClientConfig c) {
+        return c.buttonOffsetX + (isBackpack(screen) ? c.backpackButtonOffsetX : 0);
+    }
+
+    private static int offY(Screen screen, ClientConfig c) {
+        return c.buttonOffsetY + (isBackpack(screen) ? c.backpackButtonOffsetY : 0);
+    }
+
+    private static boolean isBackpack(Screen screen) {
+        return screen instanceof AbstractContainerScreen<?> a && dev.leivur.tidyup.compat.BackpackCompat.isBackpackMenu(a.getMenu());
+    }
+
     private static java.util.function.Supplier<int[]> cell(Screen screen, int row, int col) {
         return () -> {
             AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
             ClientConfig c = ClientConfig.get();
             int[] p = ButtonLayout.cell(win.tidyup$leftPos(), win.tidyup$topPos(), row, col);
-            return new int[]{p[0] + c.buttonOffsetX, p[1] + c.buttonOffsetY};
+            return new int[]{p[0] + offX(screen, c), p[1] + offY(screen, c)};
         };
     }
 
@@ -372,7 +385,7 @@ public class TidyUpClient implements ClientModInitializer {
                 y = startY + index * step;
                 x = Math.max(0, Math.min(isRight ? right + 2 : left - bw - 2, sw - bw));
             }
-            return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};
+            return new int[]{x + offX(screen, c), y + offY(screen, c)};
         };
     }
 }

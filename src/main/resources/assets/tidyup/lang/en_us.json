@@ -131,5 +131,8 @@
   "tidyup.ui.lock_mark_color": "Lock mark colour (#RRGGBB)",
   "tidyup.ui.lock_mark_opacity": "Lock mark opacity (%)",
   "tidyup.ui.lock_mark_size": "Lock mark size (radius, px)",
-  "tidyup.screen_button.sort_top": "TidyUp: sort backpack (top)"
+  "tidyup.screen_button.sort_top": "TidyUp: sort backpack (top)",
+  "tidyup.ui.backpack_offset_x": "Backpack: extra offset X",
+  "tidyup.ui.backpack_offset_y": "Backpack: extra offset Y",
+  "tidyup.ui.backpack_offset_tip": "Added to the button offset only while a backpack window is open. Positive X moves the buttons right, e.g. past the backpack's addon toggles."
 }
