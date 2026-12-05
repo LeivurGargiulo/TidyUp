@@ -41,7 +41,7 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 | unbound | Sort, Fill stacks, Restock, Transfer (rebindable) |
 
 ## Config
-- Client: `config/tidyup-client.json` (also the options screen: key `N` or Mod Menu). New in 0.1.4: `extractFromShulkers`, `shulkerExcludeUniform`. The request packet changed in 0.1.4, so client and server must both be 0.1.4.
+- Client: `config/tidyup-client.json` (also the options screen: key `N` or Mod Menu). Shulkers (0.3.0): `useShulkers` (items go into shulkers that already hold them, never out), `sortInsideShulkers`, `shulkerExcludeUniform`. Sort puts shulkers last, grouped by content; the new button/op "inventory to shulkers" fills a container's shulkers (matching ones first, then empty). The request packet changed in 0.3.0, so client and server must both be 0.3.0.
 - Server: `config/tidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten.
 - Locks: `config/tidyup-locks.json`
 

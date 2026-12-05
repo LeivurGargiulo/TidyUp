@@ -72,8 +72,8 @@
   "tidyup.ui.packets_per_tick": "Paquetes por tick",
   "tidyup.ui.ctrl_sort_order": "Orden con Ctrl",
   "tidyup.ui.alt_sort_order": "Orden con Alt",
-  "tidyup.ui.shulker_extract": "Usar items dentro de shulkers",
-  "tidyup.ui.shulker_extract_tip": "Al mover items a un contenedor: los items dentro de tus shulkers (y las del contenedor) salen si el contenedor ya los tiene sueltos, y tus items sueltos entran a una shulker del contenedor que ya los guarda. Requiere TidyUp en el servidor.",
+  "tidyup.ui.shulker_extract": "Usar shulkers",
+  "tidyup.ui.shulker_extract_tip": "Los items sueltos entran a las shulkers que ya los guardan, y al ordenar las shulkers van al final agrupadas por contenido. Nunca se vacían shulkers. Requiere TidyUp en el servidor.",
   "tidyup.ui.shulker_exclude_uniform": "Excluir shulkers llenas de un solo item",
   "tidyup.ui.shulker_exclude_uniform_tip": "Las shulkers completamente llenas de un solo item no se tocan.",
   "tidyup.ui.include_hotbar": "Incluir la hotbar",
@@ -121,5 +121,10 @@
   "tidyup.button.transfer_down.line": "Mueve todo a tu inventario.",
   "tidyup.screen_button.stack_fill_down": "TidyUp: rellenar stacks (al inventario)",
   "tidyup.screen_button.restock_down": "TidyUp: reponer (al inventario)",
-  "tidyup.screen_button.transfer_down": "TidyUp: traer todo (al inventario)"
+  "tidyup.screen_button.transfer_down": "TidyUp: traer todo (al inventario)",
+  "tidyup.ui.shulker_sort_inside": "Ordenar dentro de las shulkers",
+  "tidyup.button.to_shulkers.title": "Inventario a shulkers",
+  "tidyup.button.to_shulkers.line": "Mete tus items sueltos en las shulkers de este contenedor: primero las que ya los tienen, después las vacías.",
+  "tidyup.screen_button.to_shulkers": "TidyUp: inventario a shulkers",
+  "tidyup.op.to_shulkers": "Inventario a shulkers"
 }

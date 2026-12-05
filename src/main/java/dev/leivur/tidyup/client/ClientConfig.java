@@ -26,8 +26,10 @@ public final class ClientConfig {
     /** Include the hotbar when sorting/moving the player's inventory. */
     public boolean includeHotbar = false;
     public boolean middleClickSort = true;
-    /** Stack fill / restock / transfer into a container also empty shulkers and fill container shulkers (server fast path only). */
-    public boolean extractFromShulkers = false;
+    /** Loose items go into shulkers that already hold them; sort puts shulkers last (server fast path only). Shulkers are never emptied. */
+    public boolean useShulkers = true;
+    /** Sort also orders what each shulker holds. */
+    public boolean sortInsideShulkers = true;
     /** ...but leave shulkers completely filled with one single item alone. */
     public boolean shulkerExcludeUniform = true;
     /** Tint the whole locked slot red; off = only the small corner mark (config file only). */

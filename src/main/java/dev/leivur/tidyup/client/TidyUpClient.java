@@ -191,7 +191,7 @@ public class TidyUpClient implements ClientModInitializer {
         if (ClientState.fastPath()) {
             ClientPlayNetworking.send(new OpRequest(menu.containerId, op.id, scope, order.id, LockStore.mask(),
                     ignored, cfg.startOverrideItems, cfg.endOverrideItems, cfg.customRules,
-                    cfg.extractFromShulkers, cfg.shulkerExcludeUniform));
+                    cfg.useShulkers, cfg.shulkerExcludeUniform, cfg.sortInsideShulkers));
             return;
         }
         if (!cfg.useClientFallback) {
@@ -260,7 +260,19 @@ public class TidyUpClient implements ClientModInitializer {
                     .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip(tip, op)).build();
             UiBridge.addButton(screen, "tidyup:" + name, "tidyup.screen_button." + name, up, cell(screen, 2, i));
         }
+        if (pol.buttonShown(Op.TO_SHULKERS) && hasShulkers(screen.getMenu())) {
+            Button b = Button.builder(Component.literal("\u2191\u25A3"), btn -> perform(mc, screen, Op.TO_SHULKERS, playerScope(), currentOrder(mc)))
+                    .size(ButtonLayout.WIDTH, ButtonLayout.HEIGHT).tooltip(UiBridge.tooltip("tidyup.button.to_shulkers", Op.TO_SHULKERS)).build();
+            UiBridge.addButton(screen, "tidyup:to_shulkers", "tidyup.screen_button.to_shulkers", b, cell(screen, 0, 2));
+        }
         addGear(screen, cell(screen, 0, 1));
+    }
+
+    private static boolean hasShulkers(AbstractContainerMenu menu) {
+        Minecraft mc = Minecraft.getInstance();
+        for (Slot s : SlotScope.split(menu, mc.player.getInventory(), 2, 0L, List.of()).other())
+            if (dev.leivur.tidyup.logic.ShulkerContents.isShulker(s.getItem())) return true;
+        return false;
     }
 
     private static java.util.function.Supplier<int[]> cell(Screen screen, int row, int col) {

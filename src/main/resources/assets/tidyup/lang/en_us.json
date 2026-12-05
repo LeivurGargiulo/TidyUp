@@ -72,8 +72,8 @@
   "tidyup.ui.packets_per_tick": "Packets per tick",
   "tidyup.ui.ctrl_sort_order": "Ctrl sort order",
   "tidyup.ui.alt_sort_order": "Alt sort order",
-  "tidyup.ui.shulker_extract": "Use items inside shulkers",
-  "tidyup.ui.shulker_extract_tip": "When moving items into a container: items inside your shulkers (and the container's) come out if the container already has them loose, and your loose items go into a container shulker that already holds them. Needs TidyUp on the server.",
+  "tidyup.ui.shulker_extract": "Use shulkers",
+  "tidyup.ui.shulker_extract_tip": "Loose items go into shulkers that already hold them, and sorting puts shulkers last, grouped by content. Shulkers are never emptied. Needs TidyUp on the server.",
   "tidyup.ui.shulker_exclude_uniform": "Skip full single-item shulkers",
   "tidyup.ui.shulker_exclude_uniform_tip": "Shulkers completely filled with one item are left alone.",
   "tidyup.ui.include_hotbar": "Include hotbar",
@@ -121,5 +121,10 @@
   "tidyup.button.transfer_down.line": "Moves everything to your inventory.",
   "tidyup.screen_button.stack_fill_down": "TidyUp: fill stacks (to inventory)",
   "tidyup.screen_button.restock_down": "TidyUp: restock (to inventory)",
-  "tidyup.screen_button.transfer_down": "TidyUp: take all (to inventory)"
+  "tidyup.screen_button.transfer_down": "TidyUp: take all (to inventory)",
+  "tidyup.ui.shulker_sort_inside": "Sort inside shulkers",
+  "tidyup.button.to_shulkers.title": "Inventory to shulkers",
+  "tidyup.button.to_shulkers.line": "Puts your loose items into the shulkers of this container: ones that already hold them first, then empty ones.",
+  "tidyup.screen_button.to_shulkers": "TidyUp: inventory to shulkers",
+  "tidyup.op.to_shulkers": "Inventory to shulkers"
 }

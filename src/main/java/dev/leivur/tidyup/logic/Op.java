@@ -2,7 +2,7 @@ package dev.leivur.tidyup.logic;
 
 /** Operations a client can request. Ids are sent over the wire. */
 public enum Op {
-    SORT(0), STACK_FILL(1), RESTOCK(2), TRANSFER(3);
+    SORT(0), STACK_FILL(1), RESTOCK(2), TRANSFER(3), TO_SHULKERS(4);
 
     public final int id;
 

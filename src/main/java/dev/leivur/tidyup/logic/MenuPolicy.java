@@ -10,6 +10,7 @@ public final class MenuPolicy {
     public Mode fill = Mode.KEYBIND_BUTTON;
     public Mode restock = Mode.KEYBIND_BUTTON;
     public Mode transfer = Mode.KEYBIND_BUTTON;
+    public Mode toShulkers = Mode.KEYBIND_BUTTON;
     /** Sort the container side right after the menu opens. */
     public boolean autoSort = false;
     /** Menu slot indexes (not container indexes) that sort/move never touch. */
@@ -17,7 +18,7 @@ public final class MenuPolicy {
 
     public static MenuPolicy blocked() {
         MenuPolicy p = new MenuPolicy();
-        p.sort = p.fill = p.restock = p.transfer = Mode.NONE;
+        p.sort = p.fill = p.restock = p.transfer = p.toShulkers = Mode.NONE;
         return p;
     }
 
@@ -27,6 +28,7 @@ public final class MenuPolicy {
             case STACK_FILL -> fill;
             case RESTOCK -> restock;
             case TRANSFER -> transfer;
+            case TO_SHULKERS -> toShulkers;
         };
     }
 
@@ -36,6 +38,7 @@ public final class MenuPolicy {
             case STACK_FILL -> fill = m;
             case RESTOCK -> restock = m;
             case TRANSFER -> transfer = m;
+            case TO_SHULKERS -> toShulkers = m;
         }
     }
 
@@ -45,6 +48,6 @@ public final class MenuPolicy {
     public boolean buttonShown(Op op) { return of(op) == Mode.KEYBIND_BUTTON; }
 
     public boolean isBlocked() {
-        return sort == Mode.NONE && fill == Mode.NONE && restock == Mode.NONE && transfer == Mode.NONE;
+        return sort == Mode.NONE && fill == Mode.NONE && restock == Mode.NONE && transfer == Mode.NONE && toShulkers == Mode.NONE;
     }
 }

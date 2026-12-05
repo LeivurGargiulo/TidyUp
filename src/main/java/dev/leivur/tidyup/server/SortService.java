@@ -49,18 +49,22 @@ public final class SortService {
 
         int moved;
         try {
-            // shulker-aware pre-step: sort pulls loose-matching items out of the sorted shulkers; moves (player -> container) too
+            // shulkers are only ever filled, never emptied: loose items go into shulkers that already hold them
             int extracted = 0;
-            if (req.extractShulkers()) {
-                if (op == Op.SORT) extracted = ShulkerPass.sortExtract(player, src, req.shulkerExcludeUniform());
-                else if (!SlotScope.containerSide(req.scope())) extracted = ShulkerPass.apply(player, src, dst, req.shulkerExcludeUniform(), op == Op.STACK_FILL);
+            if (req.useShulkers()) {
+                if (op == Op.SORT) extracted = ShulkerPass.fill(player, src, src, req.shulkerExcludeUniform(), false, false);
+                else if (op == Op.TO_SHULKERS) extracted = ShulkerPass.fill(player, src, dst, req.shulkerExcludeUniform(), true, false);
+                else if (!SlotScope.containerSide(req.scope())) extracted = ShulkerPass.fill(player, src, dst, req.shulkerExcludeUniform(), false, op == Op.STACK_FILL);
             }
             moved = extracted + switch (op) {
                 case SORT -> sort(player, src, req);
                 case STACK_FILL -> move(player, src, dst, true, false);
                 case RESTOCK -> move(player, src, dst, false, true);
                 case TRANSFER -> move(player, src, dst, false, false);
+                case TO_SHULKERS -> 0;
             };
+            if (req.sortInside() && (op == Op.SORT || op == Op.TO_SHULKERS))
+                ShulkerPass.sortInside(player, op == Op.SORT ? src : dst, SortOrder.byId(req.order()), req.startItems(), req.endItems(), req.rules());
         } catch (RuntimeException e) {
             dev.leivur.tidyup.TidyUp.LOGGER.error("Operation {} failed, rolling back", op, e);
             moved = -1;
@@ -112,8 +116,14 @@ public final class SortService {
             if (!st.isEmpty()) pool.add(st.copy());
         }
         if (pool.isEmpty()) return 0;
-        List<ItemStack> merged = StackOrder.merge(pool);
-        merged.sort(StackOrder.comparator(SortOrder.byId(req.order()), it -> ItemRanks.creative(player, it), merged, req.startItems(), req.endItems(), req.rules()));
+        List<ItemStack> all = StackOrder.merge(pool);
+        Comparator<ItemStack> cmp = StackOrder.comparator(SortOrder.byId(req.order()), it -> ItemRanks.creative(player, it), all, req.startItems(), req.endItems(), req.rules());
+        List<ItemStack> merged = new ArrayList<>(), boxes = new ArrayList<>();
+        for (ItemStack st : all) (ShulkerContents.isShulker(st) ? boxes : merged).add(st);
+        merged.sort(cmp);
+        // shulkers (empty and full) go last, grouped by what they hold
+        boxes.sort(ShulkerPass.boxOrder(player, cmp));
+        merged.addAll(boxes);
 
         for (Slot s : usable) s.set(ItemStack.EMPTY);
         ArrayDeque<ItemStack> queue = new ArrayDeque<>(merged);
