@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5
+- Fix: the keybinding category showed the raw key `key.category.tidyup.main` in Controls; the lang key was misnamed (`key.categories...`). Client-only, compatible with 0.1.4 servers
+
 ## 0.1.4
 - New option "Use items inside shulkers": stack fill, restock and transfer into a container also empty your shulkers (and the container's) into it when it already holds that item loose, and put your loose items into a container shulker that already holds them. Works with EasyShulkerBoxes (vanilla container component)
 - New option to leave shulkers completely filled with one item alone
