@@ -49,5 +49,10 @@
   "tidyup.order.quantity": "Cantidad",
   "tidyup.order.alphabet": "A-Z",
   "tidyup.order.raw_id": "Id de item",
-  "tidyup.order.custom": "Reglas propias"
+  "tidyup.order.custom": "Reglas propias",
+  "tidyup.screen_button.sort": "TidyUp: ordenar",
+  "tidyup.screen_button.stack_fill": "TidyUp: rellenar stacks",
+  "tidyup.screen_button.restock": "TidyUp: reabastecer",
+  "tidyup.screen_button.transfer": "TidyUp: transferir todo",
+  "tidyup.screen_button.policy": "TidyUp: ajustes del menú (engranaje)"
 }

@@ -43,10 +43,10 @@ public final class UiBridge {
      * Adds a button to a vanilla screen. With LeivurUI the player can hide or drag it (Mod Menu, LeivurUI,
      * "Screen buttons"); without it the button just sits at its default spot, asked every frame.
      */
-    public static void addButton(Screen screen, String id, String name, net.minecraft.client.gui.components.AbstractWidget button,
+    public static void addButton(Screen screen, String id, String nameKey, net.minecraft.client.gui.components.AbstractWidget button,
                                  java.util.function.Supplier<int[]> defaultPos) {
         if (ui()) {
-            UiCalls.addButton(screen, id, name, button, defaultPos);
+            UiCalls.addButton(screen, id, nameKey, button, defaultPos);
             return;
         }
         net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(button);

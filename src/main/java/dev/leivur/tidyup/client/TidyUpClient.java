@@ -234,14 +234,14 @@ public class TidyUpClient implements ClientModInitializer {
                             orderFor(mc.hasShiftDown() ? 1 : 0, mc.hasControlDown() ? 1 : 0,
                                     InputConstants.isKeyDown(InputConstants.KEY_LALT) ? 1 : 0)))
                     .size(BTN, BTN).tooltip(UiBridge.tooltip(d.tip(), d.op())).build();
-            UiBridge.addButton(screen, "tidyup:" + d.op().name().toLowerCase(), "TidyUp: " + d.label() + " (" + d.op().name().toLowerCase() + ")",
+            UiBridge.addButton(screen, "tidyup:" + d.op().name().toLowerCase(), "tidyup.screen_button." + d.op().name().toLowerCase(),
                     b, slotPos(screen, index[0]++));
         }
         // gear: per-menu policy editor (which buttons, ignored slots, auto-sort)
         Button gear = Button.builder(Component.literal("\u2699"), btn ->
                         UiBridge.openPolicy(screen, screen.getMenu().getClass().getName(), screen.getTitle()))
                 .size(BTN, BTN).tooltip(Tooltip.create(Component.translatable("tidyup.button.policy"))).build();
-        UiBridge.addButton(screen, "tidyup:policy", "TidyUp: Settings (gear)", gear, slotPos(screen, index[0]));
+        UiBridge.addButton(screen, "tidyup:policy", "tidyup.screen_button.policy", gear, slotPos(screen, index[0]));
     }
 
     /** Vertical strip on the right edge of the window (top), following it every frame. */
