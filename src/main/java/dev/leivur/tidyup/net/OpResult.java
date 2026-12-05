@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 /** S2C: outcome of an operation. {@code status}: 0 ok, 1 nothing to do, 2 refused (policy/disabled/cooldown), 3 failed and rolled back. */
 public record OpResult(int op, int status, int movedItems) implements CustomPacketPayload {
-    public static final Type<OpResult> TYPE = new Type<>(Identifier.fromNamespaceAndPath("tidyup", "result"));
+    public static final Type<OpResult> TYPE = new Type<>(Identifier.fromNamespaceAndPath("tidyup", "result_v2"));
     public static final StreamCodec<RegistryFriendlyByteBuf, OpResult> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, OpResult::op,
             ByteBufCodecs.VAR_INT, OpResult::status,

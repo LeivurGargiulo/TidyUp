@@ -23,7 +23,7 @@ public record OpRequest(int containerId, int op, int scope, int order, long lock
                         List<Integer> ignoredSlots, List<String> startItems, List<String> endItems, List<String> rules,
                         boolean useShulkers, boolean shulkerExcludeUniform, boolean sortInside, boolean unloadShulkers)
         implements CustomPacketPayload {
-    public static final Type<OpRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("tidyup", "request"));
+    public static final Type<OpRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("tidyup", "request_v2"));
     private static final StreamCodec<io.netty.buffer.ByteBuf, List<String>> STR_LIST_64 = ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(64));
 
     /** Written by hand: vanilla's composite codec stops at 12 fields. */

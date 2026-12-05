@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.5
+- Network channel ids now end in `_v2`. Clients on an older jar no longer share a channel with the server, so the mod stays inactive for them instead of causing a decode error. Client and server must both be 0.3.5.
+
 ## 0.3.4
 - New opt-in option "Fill/restock empties container shulkers" (off by default): Fill stacks and Restock to inventory also take items out of the shulkers in the open container, only what fits and with the same rules as loose stacks (fill = top up partial stacks, restock = types you already carry). Boxes never move; "skip full single-item shulkers" applies. The request packet gained a flag, so client and server must both be 0.3.4. Everything else still never empties a shulker
 
