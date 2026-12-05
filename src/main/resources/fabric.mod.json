@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "tidyup",
+  "version": "${version}",
+  "name": "TidyUp",
+  "description": "Sort, stack-fill, restock and transfer for inventories and containers, with a server-side fast path, item locks and Traveler's Backpack support.\n\nReport issues to: https://github.com/LeivurGargiulo/TidyUp/issues",
+  "authors": ["LeivurGargiulo"],
+  "contact": {
+    "homepage": "https://github.com/LeivurGargiulo/TidyUp",
+    "sources": "https://github.com/LeivurGargiulo/TidyUp",
+    "issues": "https://github.com/LeivurGargiulo/TidyUp/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.leivur.tidyup.TidyUp"],
+    "client": ["dev.leivur.tidyup.client.TidyUpClient"],
+    "modmenu": ["dev.leivur.tidyup.client.gui.ModMenuIntegration"]
+  },
+  "mixins": ["tidyup.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3-",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "recommends": { "leivurui": ">=0.1.9" },
+  "suggests": { "modmenu": "*" }
+}

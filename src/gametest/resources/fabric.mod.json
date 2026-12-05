@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "tidyup-gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.leivur.tidyup.gametest.ServerStressTest"]
+  },
+  "depends": {"tidyup": "*"}
+}

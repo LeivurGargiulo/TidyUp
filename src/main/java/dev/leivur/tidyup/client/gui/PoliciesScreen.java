@@ -1,0 +1,49 @@
+package dev.leivur.tidyup.client.gui;
+
+import dev.leivur.tidyup.client.ClientConfig;
+import dev.leivur.tidyup.logic.MenuPolicy;
+import dev.leivur.ui.dialog.TextPrompt;
+import dev.leivur.ui.screen.ListScreen;
+import dev.leivur.ui.widget.ListView;
+import java.util.ArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** All menu classes with a stored policy. Menus are added from the gear button in-game, or by class name here. */
+final class PoliciesScreen {
+    private PoliciesScreen() {}
+
+    static Screen create(Screen parent) {
+        Minecraft mc = Minecraft.getInstance();
+        Runnable reopen = () -> mc.execute(() -> mc.setScreenAndShow(create(parent)));
+        Screen[] self = new Screen[1];
+        self[0] = ListScreen.<String>builder(Component.translatable("tidyup.policies.title"),
+                        () -> new ArrayList<>(ClientConfig.get().policies.keySet()), s -> s, s -> s)
+                .title(s -> Component.literal(s.substring(s.lastIndexOf('.') + 1)))
+                .subtitle(s -> Component.literal(summary(ClientConfig.get().policies.get(s)) + "  " + s))
+                .emptyText(Component.translatable("tidyup.policies.empty"))
+                .action(ListView.RowAction.<String>of("Edit", 34, s ->
+                        mc.setScreenAndShow(PolicyScreen.create(self[0], s, Component.literal(s)))))
+                .action(ListView.RowAction.<String>of("✕", 22, s -> {
+                    ClientConfig.get().policies.remove(s);
+                    ClientConfig.save();
+                    reopen.run();
+                }))
+                .extra(Component.translatable("tidyup.policies.add"), () -> TextPrompt.open(self[0], "Menu class name", "", v -> {
+                    if (!v.isBlank()) {
+                        ClientConfig.get().policies.computeIfAbsent(v.trim(), k -> new MenuPolicy());
+                        ClientConfig.save();
+                        reopen.run();
+                    }
+                }))
+                .build(parent);
+        return self[0];
+    }
+
+    private static String summary(MenuPolicy p) {
+        if (p == null) return "";
+        if (p.isBlocked()) return "[blocked]";
+        return "[" + (p.autoSort ? "auto-sort, " : "") + p.ignoredSlots.size() + " ignored]";
+    }
+}

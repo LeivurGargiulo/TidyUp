@@ -1,0 +1,86 @@
+package dev.leivur.tidyup.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.leivur.tidyup.logic.SortOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import dev.leivur.tidyup.logic.MenuPolicy;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** Client config: config/tidyup-client.json. A broken file is never overwritten. */
+public final class ClientConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static ClientConfig current = new ClientConfig();
+
+    public SortOrder sortOrder = SortOrder.CREATIVE;
+    public SortOrder shiftSortOrder = SortOrder.QUANTITY;
+    public SortOrder ctrlSortOrder = SortOrder.ALPHABET;
+    public SortOrder altSortOrder = SortOrder.RAW_ID;
+    public List<String> startOverrideItems = new ArrayList<>();
+    public List<String> endOverrideItems = new ArrayList<>();
+    /** Include the hotbar when sorting/moving the player's inventory. */
+    public boolean includeHotbar = false;
+    public boolean middleClickSort = true;
+    public boolean showButtons = true;
+    public boolean buttonsHorizontal = false;
+    /** Without the mod on the server, do the work with click packets. */
+    public boolean useClientFallback = true;
+    /** Hide Traveler's Backpack's own sort/transfer buttons and use TidyUp's. */
+    public boolean replaceBackpackSort = true;
+    public int packetsPerTick = 6;
+    /** Custom sort order ("item:", "tag:", "mod:" rules, first match wins). */
+    public List<String> customRules = new ArrayList<>();
+    /** Ticks to wait after opening a menu before an auto-sort runs. */
+    public int autoOpDelay = 2;
+    /** Policy per menu class name; menus not listed use the default policy. */
+    public Map<String, MenuPolicy> policies = new TreeMap<>(defaultPolicies());
+
+    private static Map<String, MenuPolicy> defaultPolicies() {
+        Map<String, MenuPolicy> m = new TreeMap<>();
+        for (String c : List.of("com.simibubi.create.content.equipment.toolbox.ToolboxMenu",
+                "com.tiviacz.travelersbackpack.inventory.menu.BackpackSettingsMenu",
+                "com.tom.storagemod.menu.CraftingTerminalMenu", "com.tom.storagemod.menu.StorageTerminalMenu"))
+            m.put(c, MenuPolicy.blocked());
+        return m;
+    }
+
+    public MenuPolicy policyFor(String menuClass) {
+        MenuPolicy p = policies.get(menuClass);
+        return p != null ? p : DEFAULT_POLICY;
+    }
+
+    private static final MenuPolicy DEFAULT_POLICY = new MenuPolicy();
+
+    public static ClientConfig get() { return current; }
+
+    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("tidyup-client.json"); }
+
+    public static void load() {
+        try {
+            if (Files.exists(file())) {
+                ClientConfig c = GSON.fromJson(Files.readString(file()), ClientConfig.class);
+                if (c != null) {
+                    c.packetsPerTick = Math.max(1, Math.min(200, c.packetsPerTick));
+                    current = c;
+                }
+            } else {
+                save();
+            }
+        } catch (Exception e) {
+            dev.leivur.tidyup.TidyUp.LOGGER.error("Could not read {}; using defaults and NOT overwriting it", file(), e);
+        }
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(file(), GSON.toJson(current));
+        } catch (Exception e) {
+            dev.leivur.tidyup.TidyUp.LOGGER.error("Could not save client config", e);
+        }
+    }
+}
