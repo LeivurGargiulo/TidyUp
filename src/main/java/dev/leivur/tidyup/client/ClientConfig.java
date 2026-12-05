@@ -30,6 +30,8 @@ public final class ClientConfig {
     public boolean extractFromShulkers = false;
     /** ...but leave shulkers completely filled with one single item alone. */
     public boolean shulkerExcludeUniform = true;
+    /** Tint the whole locked slot red; off = only the small corner mark (config file only). */
+    public boolean lockTintSlot = false;
     public boolean showButtons = true;
     public boolean buttonsHorizontal = false;
     /** Which corner of the window the button strip hugs (outside the window edge). */

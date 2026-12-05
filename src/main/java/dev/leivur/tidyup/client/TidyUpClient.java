@@ -127,7 +127,7 @@ public class TidyUpClient implements ClientModInitializer {
                 }
                 if (!LockStore.isLocked(slot.getContainerSlot())) continue;
                 if (slot.hasItem()) {
-                    g.fill(x, y, x + 16, y + 16, 0x66D03030);
+                    if (ClientConfig.get().lockTintSlot) g.fill(x, y, x + 16, y + 16, 0x66D03030);
                     g.fill(x + 12, y, x + 16, y + 4, 0xFFD03030); // corner mark
                 } else {
                     g.outline(x, y, 16, 16, 0xAAD03030); // reserved, empty
