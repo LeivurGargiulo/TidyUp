@@ -235,23 +235,39 @@ public class TidyUpClient implements ClientModInitializer {
                                     InputConstants.isKeyDown(InputConstants.KEY_LALT) ? 1 : 0)))
                     .size(BTN, BTN).tooltip(UiBridge.tooltip(d.tip(), d.op())).build();
             UiBridge.addButton(screen, "tidyup:" + d.op().name().toLowerCase(), "tidyup.screen_button." + d.op().name().toLowerCase(),
-                    b, slotPos(screen, index[0]++));
+                    b, slotPos(screen, index[0]++, defs.size() + 1));
         }
         // gear: per-menu policy editor (which buttons, ignored slots, auto-sort)
         Button gear = Button.builder(Component.literal("\u2699"), btn ->
                         UiBridge.openPolicy(screen, screen.getMenu().getClass().getName(), screen.getTitle()))
                 .size(BTN, BTN).tooltip(Tooltip.create(Component.translatable("tidyup.button.policy"))).build();
-        UiBridge.addButton(screen, "tidyup:policy", "tidyup.screen_button.policy", gear, slotPos(screen, index[0]));
+        UiBridge.addButton(screen, "tidyup:policy", "tidyup.screen_button.policy", gear, slotPos(screen, index[0], defs.size() + 1));
     }
 
-    /** Vertical strip on the right edge of the window (top), following it every frame. */
-    private static java.util.function.Supplier<int[]> slotPos(Screen screen, int index) {
+    /**
+     * Strip of buttons hugging the configured corner (default bottom-right) just outside the window edge,
+     * following it every frame. Right/left corners stack vertically (or run horizontally below/above the
+     * window when "horizontal buttons" is on); bottom corners grow upward so the first button is topmost.
+     */
+    private static java.util.function.Supplier<int[]> slotPos(Screen screen, int index, int count) {
         return () -> {
             AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) screen;
-            boolean horiz = ClientConfig.get().buttonsHorizontal;
-            int x = win.tidyup$leftPos() + win.tidyup$imageWidth() + 2;
-            int y = win.tidyup$topPos();
-            return horiz ? new int[]{x + index * (BTN + 2), y} : new int[]{x, y + index * (BTN + 2)};
+            ClientConfig c = ClientConfig.get();
+            int step = BTN + 2;
+            int left = win.tidyup$leftPos(), top = win.tidyup$topPos();
+            int right = left + win.tidyup$imageWidth(), bottom = top + win.tidyup$imageHeight();
+            boolean isRight = c.buttonCorner == ClientConfig.ButtonCorner.TOP_RIGHT || c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_RIGHT;
+            boolean isBottom = c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_RIGHT || c.buttonCorner == ClientConfig.ButtonCorner.BOTTOM_LEFT;
+            int x, y;
+            if (c.buttonsHorizontal) {
+                // row just outside the top/bottom edge, flush with the chosen side
+                x = isRight ? right - (count - index) * step + 2 : left + index * step;
+                y = isBottom ? bottom + 2 : top - BTN - 2;
+            } else {
+                x = isRight ? right + 2 : left - BTN - 2;
+                y = isBottom ? bottom - (count - index) * step + 2 : top + index * step;
+            }
+            return new int[]{x + c.buttonOffsetX, y + c.buttonOffsetY};
         };
     }
 }

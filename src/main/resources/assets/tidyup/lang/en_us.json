@@ -98,5 +98,12 @@
   "tidyup.ui.screen_buttons": "Screen buttons",
   "tidyup.ui.blocked": "[blocked]",
   "tidyup.ui.summary_auto": "auto-sort, ",
-  "tidyup.ui.summary_ignored": " ignored]"
+  "tidyup.ui.summary_ignored": " ignored]",
+  "tidyup.ui.button_corner": "Button corner",
+  "tidyup.ui.button_offset_x": "Button offset X",
+  "tidyup.ui.button_offset_y": "Button offset Y",
+  "tidyup.corner.top_right": "Top right",
+  "tidyup.corner.bottom_right": "Bottom right",
+  "tidyup.corner.top_left": "Top left",
+  "tidyup.corner.bottom_left": "Bottom left"
 }

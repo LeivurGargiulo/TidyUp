@@ -38,6 +38,11 @@ public final class OptionsScreen {
                 .section(I18n.get("tidyup.ui.buttons"))
                 .toggle(I18n.get("tidyup.ui.show_buttons"), () -> c.showButtons, v -> c.showButtons = v, true)
                 .toggle(I18n.get("tidyup.ui.horizontal_buttons"), () -> c.buttonsHorizontal, v -> c.buttonsHorizontal = v, false)
+                .choice(I18n.get("tidyup.ui.button_corner"), java.util.List.of(ClientConfig.ButtonCorner.values()), () -> c.buttonCorner,
+                        v -> c.buttonCorner = v, ClientConfig.ButtonCorner.BOTTOM_RIGHT,
+                        v -> Component.translatable("tidyup.corner." + v.name().toLowerCase()))
+                .integer(I18n.get("tidyup.ui.button_offset_x"), () -> c.buttonOffsetX, v -> c.buttonOffsetX = v, 0, -200, 200)
+                .integer(I18n.get("tidyup.ui.button_offset_y"), () -> c.buttonOffsetY, v -> c.buttonOffsetY = v, 0, -200, 200)
                 .toggle(I18n.get("tidyup.ui.replace_traveler_s_backpack_sorting"), () -> c.replaceBackpackSort, v -> c.replaceBackpackSort = v, true)
                 .tooltip(I18n.get("tidyup.ui.hides_the_backpack_s_own_sort_buttons_ti"))
                 .action(I18n.get("tidyup.ui.menu_policies"), () -> mc.setScreenAndShow(PoliciesScreen.create(self[0])))

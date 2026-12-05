@@ -28,6 +28,13 @@ public final class ClientConfig {
     public boolean middleClickSort = true;
     public boolean showButtons = true;
     public boolean buttonsHorizontal = false;
+    /** Which corner of the window the button strip hugs (outside the window edge). */
+    public ButtonCorner buttonCorner = ButtonCorner.BOTTOM_RIGHT;
+    /** Extra pixel shift of the strip, on top of the corner. */
+    public int buttonOffsetX = 0;
+    public int buttonOffsetY = 0;
+
+    public enum ButtonCorner { TOP_RIGHT, BOTTOM_RIGHT, TOP_LEFT, BOTTOM_LEFT }
     /** Without the mod on the server, do the work with click packets. */
     public boolean useClientFallback = true;
     /** Hide Traveler's Backpack's own sort/transfer buttons and use TidyUp's. */
@@ -66,6 +73,7 @@ public final class ClientConfig {
                 ClientConfig c = GSON.fromJson(Files.readString(file()), ClientConfig.class);
                 if (c != null) {
                     c.packetsPerTick = Math.max(1, Math.min(200, c.packetsPerTick));
+                    if (c.buttonCorner == null) c.buttonCorner = ButtonCorner.BOTTOM_RIGHT;
                     current = c;
                 }
             } else {
